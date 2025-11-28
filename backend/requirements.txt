@@ -9,3 +9,4 @@ httpx
 sqlalchemy
 psycopg2
 pydantic
+alembic
