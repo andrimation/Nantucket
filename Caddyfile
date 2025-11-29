@@ -1,5 +1,3 @@
-46.224.89.205 {
+nantucket.com.pl, www.nantucket.com.pl {
     reverse_proxy backend:8000
-
-    tls a-osiecki@o2.pl
 }
