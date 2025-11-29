@@ -3,6 +3,11 @@ services:
     build: ./backend
     ports:
       - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./backend/key.pem:/app/key.pem
+      - ./backend/cert.pem:/app/cert.pem
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --ssl-keyfile=/app/key.pem --ssl-certfile=/app/cert.pem
     depends_on:
       db:
         condition: service_healthy
