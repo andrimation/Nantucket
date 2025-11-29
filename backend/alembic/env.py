@@ -1,37 +1,49 @@
 import sys
-from pathlib import Path
-
-# /app/alembic/env.py -> /app
-BASE_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(BASE_DIR))
-
+import os
 from logging.config import fileConfig
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config
+from sqlalchemy import pool
 from alembic import context
 
-# Importujemy naszą bazę i URL
-from backend.app.database import Base, DATABASE_URL
-from backend.app.models import User,Task
-# (lub inne modele)
-target_metadata = Base.metadata
+# --- najważniejsze: dodaj ścieżkę do katalogu głównego /app ---
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
-# Alembic config
+# Import modeli + Base + DATABASE_URL
+from app.database import Base, DATABASE_URL
+import app.models  # <- żeby Alembic widział modele
+
+# ---------------------------------------------------------------
+
 config = context.config
 
-# 💥 KLUCZOWA LINIJKA: nadpisujemy URL ZANIM powstaną engine/section
-config.set_main_option("sqlalchemy.url", DATABASE_URL)
-
-# Logging
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Metadata modeli
+# target_metadata używane przez autogenerate
 target_metadata = Base.metadata
 
 
+def run_migrations_offline():
+    """Run migrations in 'offline' mode."""
+    url = DATABASE_URL
+    context.configure(
+        url=url,
+        target_metadata=target_metadata,
+        literal_binds=True,
+        dialect_opts={"paramstyle": "named"},
+    )
+
+    with context.begin_transaction():
+        context.run_migrations()
+
+
 def run_migrations_online():
+    """Run migrations in 'online' mode."""
+
+    configuration = config.get_section(config.config_ini_section)
+    configuration["sqlalchemy.url"] = DATABASE_URL
     connectable = engine_from_config(
-        config.get_section(config.config_ini_section),
+        configuration,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
@@ -40,12 +52,13 @@ def run_migrations_online():
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
-            compare_types=True,
-            compare_server_default=True,
         )
 
         with context.begin_transaction():
             context.run_migrations()
 
 
-run_migrations_online()
+if context.is_offline_mode():
+    run_migrations_offline()
+else:
+    run_migrations_online()
