@@ -32,10 +32,10 @@ app.add_middleware(
 
 #Startuje baze danych, z takimi modelami jak są - ale nie będzie później robić migracji bazy itp
 # więc baza pozostanie bez zmian.
-@app.on_event("startup")
-def on_startup():
-    # tworzy tabele w bazie, jeśli ich nie ma
-    Base.metadata.create_all(bind=engine)
+# @app.on_event("startup")
+# def on_startup():
+#     # tworzy tabele w bazie, jeśli ich nie ma
+#     Base.metadata.create_all(bind=engine)
 
 # MODELE
 
