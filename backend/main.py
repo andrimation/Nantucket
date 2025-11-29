@@ -11,6 +11,8 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
+
 
 # Sprawdzić o co chodzi z tym "CHANGE_THIS"
 SECRET_KEY = "CHANGE_THIS"
@@ -20,6 +22,13 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
 app = FastAPI(title="Bot SaaS Backend")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 #Startuje baze danych, z takimi modelami jak są - ale nie będzie później robić migracji bazy itp
 # więc baza pozostanie bez zmian.
