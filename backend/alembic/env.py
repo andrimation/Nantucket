@@ -10,8 +10,8 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 
 # Importujemy naszą bazę i URL
-from database import Base, DATABASE_URL
-from models import User,Task
+from backend.app.database import Base, DATABASE_URL
+from backend.app.models import User,Task
 # (lub inne modele)
 target_metadata = Base.metadata
 

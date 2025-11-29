@@ -1,8 +1,8 @@
 import asyncio
 from typing import Dict
 
-from database import Base, engine, get_db
-import models
+from .database import Base, engine, get_db
+from . import models
 from sqlalchemy.orm import Session
 from fastapi import Depends
 import httpx
