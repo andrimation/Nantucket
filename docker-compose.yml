@@ -43,5 +43,16 @@ services:
       - pgdata:/var/lib/postgresql/data
     restart: unless-stopped
 
+  caddy:
+    image: caddy:latest
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+    depends_on:
+      - backend
+    restart: unless-stopped
+
 volumes:
   pgdata:

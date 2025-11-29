@@ -1,0 +1,3 @@
+46.224.89.205 {
+    reverse_proxy backend:8000
+}
