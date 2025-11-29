@@ -4,8 +4,7 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 
 # bierzemy URL z env (ustawiony w docker-compose)
 DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+psycopg2://app_user:app_pass@db:5432/app_db",  # fallback na wszelki wypadek
+    "DATABASE_URL"  # fallback na wszelki wypadek
 )
 
 engine = create_engine(DATABASE_URL)

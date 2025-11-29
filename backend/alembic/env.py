@@ -1,45 +1,47 @@
 import sys
 import os
 from logging.config import fileConfig
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+
+from sqlalchemy import engine_from_config, pool
 from alembic import context
 
-# --- najważniejsze: dodaj ścieżkę do katalogu głównego /app ---
-sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+# Ścieżka do katalogu /app/app
+# BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+# APP_DIR = os.path.join(BASE_DIR, "app")
+# sys.path.insert(0, APP_DIR)  <-- Zmień tę sekcję!
 
-# Import modeli + Base + DATABASE_URL
+# ZMIANA: Dodajemy katalog GŁÓWNY projektu (/app) do ścieżki
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, PROJECT_ROOT)
+
+
+# Importy z app/
+# from database import Base, DATABASE_URL <-- Poprzednie, absolutne
+# import models   # <-- Poprzednie
+
+# ZMIANA: Używamy teraz importów pakietowych (zaczynając od app.)
 from app.database import Base, DATABASE_URL
-import app.models  # <- żeby Alembic widział modele
-
-# ---------------------------------------------------------------
+from app import models
 
 config = context.config
-
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# target_metadata używane przez autogenerate
 target_metadata = Base.metadata
 
 
 def run_migrations_offline():
-    """Run migrations in 'offline' mode."""
-    url = DATABASE_URL
     context.configure(
-        url=url,
+        url=DATABASE_URL,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
-
     with context.begin_transaction():
         context.run_migrations()
 
 
 def run_migrations_online():
-    """Run migrations in 'online' mode."""
-
     configuration = config.get_section(config.config_ini_section)
     configuration["sqlalchemy.url"] = DATABASE_URL
     connectable = engine_from_config(
@@ -53,7 +55,6 @@ def run_migrations_online():
             connection=connection,
             target_metadata=target_metadata,
         )
-
         with context.begin_transaction():
             context.run_migrations()
 
