@@ -85,6 +85,8 @@ async def get_current_user(
 async def register(req: RegisterRequest, db: Session = Depends(get_db)):
     username = req.username
     password = req.password
+    email = req.email
+    phone = req.phone
 
     existing = get_user_by_username(db, username)
     if existing:
@@ -165,7 +167,7 @@ def get_user_by_username(db: Session, username: str):
     return db.query(models.User).filter(models.User.username == username).first()
 
 
-def create_user(db: Session, username: str, password: str):
+def create_user(db: Session, username: str, password: str, phone: str, email: str):
     hashed = hash_password(password)
     user = models.User(username=username, password_hash=hashed)
     db.add(user)

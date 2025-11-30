@@ -1,0 +1,14 @@
+# Logowanie -
+
+1) Strona Logowania + Rejestracje
+
+- Kiedy użytkownik nie jest zalogowany ukrywamy wszystkie przyciski w panelu bocznym ( albo są disabled )
+- Pod przyciskiem Zaloguj daje Przycisk rejestracja, który przenosi do strony rejestracji
+-
+
+
+2) Płatność
+- dodać do bazy danych pole o ostatniej płatności.
+- dodać pole z typem subskrypcji
+
+- odblokowywać i zamyukać pole płatności jeśli okres od ostatniej płatności jest <= miesiąc
