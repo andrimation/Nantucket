@@ -77,6 +77,13 @@ REVERSE_PRICE_MAP = {v: k for k, v in PRICE_MAP.items()}
 # MODELE
 
 # API ROUTES
+
+# Main route
+@app.get("/")
+def root():
+    return {"status": "ok"}
+
+# LOGIN<USER<AUTH<REGISTER ITP !
 @app.post("/register")
 async def register(req: RegisterRequest, db: Session = Depends(get_db)):
     username = req.username
