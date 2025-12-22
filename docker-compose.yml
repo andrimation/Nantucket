@@ -9,7 +9,10 @@ services:
     volumes:
       - ./backend:/app
     environment:
+      API_MASTER_KEY: "vFh35YU54pw0T_wN2gTBLVJ76bNRdTgv-N4K9QaKcf4="
       DATABASE_URL: "postgresql+psycopg2://app_user:app_pass@db:5432/app_db"
+      STRIPE_SECRET_KEY: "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"
+      STRIPE_WEBHOOK_SECRET: "whsec_UBiG3gEkyZRifpMvjKMI4jc3GDPyQkNj"
     restart: unless-stopped
 
   bot_manager:
@@ -20,10 +23,13 @@ services:
       DATABASE_URL: "postgresql+psycopg2://app_user:app_pass@db:5432/app_db"
     depends_on:
       - backend
+      - redis
     restart: unless-stopped
 
   ws_feeder:
     build: ./ws_feeder
+    depends_on:
+      - redis
     ports:
       - "9002:9002"
     restart: unless-stopped
@@ -40,7 +46,7 @@ services:
       timeout: 2s
       retries: 10
     ports:
-      - "5432"
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     restart: unless-stopped
@@ -54,6 +60,12 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile
     depends_on:
       - backend
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
     restart: unless-stopped
 
 volumes:

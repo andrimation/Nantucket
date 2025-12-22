@@ -1,10 +1,9 @@
 import asyncio
 from typing import Dict
-
 from .database import Base, engine, get_db
-from . import models
+from .models import User, UserPrint, RegisterRequest, CreateTaskReq, Task, BinanceApiKeys, TaskResponse, UserResponseWithAPI, TaskListResponse, TaskResponseLight, TaskUpdateRemoveRequest,UserIdRequest
 from sqlalchemy.orm import Session
-from fastapi import Depends
+from fastapi import Depends,status
 import httpx
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
@@ -12,14 +11,41 @@ from jose import jwt, JWTError
 from passlib.context import CryptContext
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Request, APIRouter, Depends
+from .APIKeysFunctions import check_if_binance_api_key_correct,decrypt
+import stripe
 
+
+from .database_functions import (create_user,
+                                 get_user_by_username,
+                                 get_user_by_email,
+                                 get_user_by_phone,
+                                 save_customer_id_to_db,
+                                 verify_password,
+                                 get_current_user,
+                                 create_task_in_db,
+                                 set_binance_api_keys_in_db,
+                                 get_task_by_id,
+                                 get_task_by_id_only,
+                                 update_existing_task,
+                                 get_tasks_for_user,
+                                 get_active_users_from_db,
+                                 remove_task_from_db,
+                                 get_tasks_for_active_users,
+                                 delete_user_tasks_in_db,
+                                 delete_user_in_db
+                                 )
+
+from .auth_functions import create_token,decode_token
+
+import os
 
 # Sprawdzić o co chodzi z tym "CHANGE_THIS"
-SECRET_KEY = "CHANGE_THIS"
-ALGORITHM = "HS256"
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY")
+STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET")
+
+stripe.api_key = STRIPE_SECRET_KEY
 
 app = FastAPI(title="Bot SaaS Backend")
 app.add_middleware(
@@ -30,6 +56,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+#payments router
+router = APIRouter()
+
 #Startuje baze danych, z takimi modelami jak są - ale nie będzie później robić migracji bazy itp
 # więc baza pozostanie bez zmian.
 # @app.on_event("startup")
@@ -37,50 +66,17 @@ app.add_middleware(
 #     # tworzy tabele w bazie, jeśli ich nie ma
 #     Base.metadata.create_all(bind=engine)
 
+#Prices Map
+PRICE_MAP = {
+    "Lite": "price_1SZFLf1GMpVmNG8NYgpkY3i9",
+    "Medium": "price_1SZs6N1GMpVmNG8NRsEUOlWo",
+    "Full": "price_1SZs6s1GMpVmNG8N4ghtDMvu",
+}
+REVERSE_PRICE_MAP = {v: k for k, v in PRICE_MAP.items()}
+
 # MODELE
 
-class RegisterRequest(BaseModel):
-    username: str
-    password: str
-
-
-class UpdateMessageRequest(BaseModel):
-    new_message: str
-
-
-# AUTH
-
-def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
-
-def verify_password(password: str, hashed: str) -> bool:
-    return pwd_context.verify(password, hashed)
-
-def create_token(username: str) -> str:
-    return jwt.encode({"sub": username}, SECRET_KEY, algorithm=ALGORITHM)
-
-def decode_token(token: str) -> str:
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        return payload["sub"]
-    except:
-        raise HTTPException(status_code=401, detail="Invalid token")
-
-
-async def get_current_user(
-    token: str = Depends(oauth2_scheme),
-    db: Session = Depends(get_db),
-):
-    username = decode_token(token)
-    user = get_user_by_username(db, username)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    return user
-
-
-
 # API ROUTES
-
 @app.post("/register")
 async def register(req: RegisterRequest, db: Session = Depends(get_db)):
     username = req.username
@@ -88,20 +84,18 @@ async def register(req: RegisterRequest, db: Session = Depends(get_db)):
     email = req.email
     phone = req.phone
 
-    existing = get_user_by_username(db, username)
-    if existing:
-        raise HTTPException(status_code=400, detail="User exists")
+    if get_user_by_username(db, username):
+        raise HTTPException(status_code=400, detail="Username already used")
 
-    user = create_user(db, username, password)
+    if get_user_by_email(db, email):
+        raise HTTPException(status_code=400, detail="Email already used")
 
-    async with httpx.AsyncClient() as client:
-        await client.post("http://bot_manager:9001/start_worker", json={
-            "username": username,
-            "message": "Hello!"
-        })
+    if get_user_by_phone(db, phone):
+        raise HTTPException(status_code=400, detail="Phone already used")
+
+    user = create_user(db,username,password,email,phone)
 
     return { "status": "registered" }
-
 
 @app.post("/login")
 async def login(
@@ -121,26 +115,35 @@ async def login(
     token = create_token(username)
     return {"access_token": token, "token_type": "bearer"}
 
+@app.get("/get_current_user_subscription_status")
+async def get_current_user_subscription_status(user: User = Depends(get_current_user)):
+    status = user.subscription_status
+    return {"status":status}
 
-@app.get("/me")
-async def me(user = Depends(get_current_user)):
-    return {"username": user.username}
+@app.get("/get_current_user_api_keys_status")
+async def get_current_user_api_keys_status(user: User = Depends(get_current_user)):
+    decrypted_api_public = decrypt(user.APIKeyPublic)
+    decrypted_api_private = decrypt(user.APIKeyPrivate)
+    if decrypted_api_public == "" or decrypted_api_private == "":
+        return {"status":"not_ok"}
+    else:
+        return {"status": "ok"}
 
-@app.get("/print_all_users", response_model=Dict[str, models.UserPrint])
-async def print_all_users(
-        db: Session = Depends(get_db),
-        # user = Depends(get_current_user) pełni rolę autoryzacji ! sprawdza czy user jest zalogowany !!
-        user = Depends(get_current_user)
-):
-    return {
-        userFromBase.username: {"username": userFromBase.username, "id": userFromBase.id}
-        for userFromBase in db.query(models.User).all()
-    }
+### Używamy gdy bot_manager padnie i musimy wystartować workerów dla wszystkich aktywnych userów
+@app.get("/get_active_users", response_model=list[UserResponseWithAPI])
+async def get_all_active_users(db: Session = Depends(get_db)):
+    active_users = get_active_users_from_db(db)
+    return active_users
 
-@app.post("/update_message")
-async def update_message(req: UpdateMessageRequest, user=Depends(get_current_user)):
-    # users_db[user["username"]]["message"] = req.new_message
-    return {"status": "updated"}
+@app.post("/provide_binance_api_keys")
+async def provide_binance_api_keys(req: BinanceApiKeys, user=Depends(get_current_user),db: Session = Depends(get_db)):
+    keys_correct = await check_if_binance_api_key_correct(req.api_key_public,req.api_key_private)
+    if keys_correct:
+        set_binance_api_keys_in_db(db,req,user)
+        return {"status": "updated"}
+    else:
+        return {"status": "wrong_keys"}
+
 
 # Logout powinien odbywać sie za pośrednictwem frontendu - !! tzn frontent usuwa posiadany Token
 # w backendzie nic się nie zmienia - po prostu frontend nie mając już tokena nie może nic zrobić.
@@ -148,29 +151,435 @@ async def update_message(req: UpdateMessageRequest, user=Depends(get_current_use
 async def logout(user=Depends(get_current_user)):
     return {"status": "logged_out"}
 
-@app.delete("/user/delete")
-async def delete_user(user=Depends(get_current_user)):
-    username = user["username"]
-
-    # 1. zatrzymanie workera
-    # if username in workers:
-    #     workers[username].cancel()
-    #     del workers[username]
-    #
-    # # 2. usunięcie użytkownika
-    # del users_db[username]
-
-    return {"status": "deleted", "username": username}
-
-# Helpery Do pracy z DB
-def get_user_by_username(db: Session, username: str):
-    return db.query(models.User).filter(models.User.username == username).first()
+async def delete_user(user=Depends(get_current_user), db: Session = Depends(get_db)):
+    await stop_bot_for_current_user(user)
+    await delete_bot_for_user(user.id)
+    delete_user_tasks_in_db(db,user.id)
+    delete_user_in_db(db,user)
 
 
-def create_user(db: Session, username: str, password: str, phone: str, email: str):
-    hashed = hash_password(password)
-    user = models.User(username=username, password_hash=hashed)
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
+##### BOT #####
+
+@app.post("/start_bot_for_current_user")
+async def start_bot_for_current_user(user=Depends(get_current_user)):
+
+    if user.subscription_status != "active":
+        raise HTTPException(status_code=400, detail="Subscription is not active!")
+
+    if not user.APIKeyPublic or not user.APIKeyPrivate:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide API keys"
+        )
+
+    decrypted_api_public = decrypt(user.APIKeyPublic)
+    decrypted_api_private = decrypt(user.APIKeyPrivate)
+
+    if decrypted_api_private is not "" and decrypted_api_public is not "":
+        async with httpx.AsyncClient(timeout=3.0) as client:
+            try:
+                await client.post("http://bot_manager:9001/start_worker_for_user", json={
+                    "id": user.id,
+                    "APIKeyPublic": decrypted_api_public,
+                    "APIKeyPrivate": decrypted_api_private
+                })
+                return {"status": True}
+            except httpx.RequestError as e:
+                print("Bot manager offline:", e)
+                return {"status": False}
+
+    print("start_bot_for_current_user: api keys = '' ")
+    return {"status": False}
+
+@app.post("/stop_bot_for_current_user")
+async def stop_bot_for_current_user(user=Depends(get_current_user)):
+    await stop_bot_for_user(user.id)
+
+async def stop_bot_for_user_by_id(user_id: int):
+    await stop_bot_for_user(user_id)
+
+async def stop_bot_for_user(user_id:int):
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        try:
+            await client.post(f"http://bot_manager:9001/stop_worker/{user_id}")
+            return {"status": False}
+
+        except httpx.RequestError as e:
+            print("Bot manager offline:", e)
+            return {"status": False}
+
+async def delete_bot_for_user(user_id:int):
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        try:
+            resp = await client.post(f"http://bot_manager:9001/delete_worker",
+                              json={"user_id": user_id}
+                              )
+            resp.raise_for_status()
+            return resp.json()
+
+        except httpx.RequestError as e:
+            print("Bot manager offline:", e)
+            return {"status": False}
+
+@app.get("/get_current_user_bot_status")
+async def get_current_user_bot_status(user=Depends(get_current_user)):
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        try:
+            resp = await client.get(
+                f"http://bot_manager:9001/get_user_bot_status/{user.id}"
+            )
+            return resp.json()
+
+        except httpx.RequestError:
+            return {"status": False}
+
+################################################# TASKS #################################################
+
+@app.post("/validate_task_pair")
+async def validate_task_pair(req: Request):
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        try:
+            answer = await client.post(f"http://bot_manager:9001/check_if_pair_valid",
+                              json= await req.json()
+                              )
+            return answer.json()
+        except httpx.RequestError:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="bot_manager unavailable"
+            )
+
+
+@app.post("/create_task")
+async def create_task(req: CreateTaskReq, db: Session = Depends(get_db),user=Depends(get_current_user)):
+    try:
+        task = create_task_in_db(req,db,user)
+        task_response = {"tasks":[TaskResponse.model_validate(task).model_dump(mode="json")]}
+    except:
+        print("Could not create database task - skipping creating on worker")
+        return {"status": False}
+
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        try:
+            await client.post(f"http://bot_manager:9001/create_tasks",
+                              json= task_response
+                              )
+            return {"status": True}
+        except httpx.RequestError as e:
+            print("Could not create bot task:", e)
+            return {"status": False}
+
+
+######################################################################################
+#   W tej funkcji jest tak, to co chcemy updejtnąć w DB wysyłamy w {"update" : list  #
+#   to co chcemy usunąć wysyłamy w {"remove":list                                    #
+######################################################################################
+@app.post("/update_tasks_in_db_from_browser")
+async def update_tasks_in_db_from_browser(inTasks: TaskUpdateRemoveRequest, db: Session = Depends(get_db), user = Depends(get_current_user)):
+    await update_tasks_in_db(inTasks,db,user)
+
+@app.post("/update_tasks_in_db")
+async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db: Session = Depends(get_db), user = None):
+    try:
+        tasksToCreate = inTasks.create
+        tasksToRemove = inTasks.remove
+        tasksToUpdate = inTasks.update
+        tasksToExecute = inTasks.execute
+
+
+        tasksToCreateInBot = []
+        tasksToRemoveInBot = []
+        tasksToUpdateInBot = []
+        tasksToExecuteInBot = []
+
+        ##### Remove Tasks ####
+        if tasksToRemove:
+            print("tasks to remove backend: ",tasksToRemove)
+            for task_id in tasksToRemove:
+                db_task = get_task_by_id_only(db,task_id)
+                print("db task",db_task)
+                if db_task is not None:
+                    tasksToRemoveInBot.append({"owner_id":db_task.owner_id,"task_id":db_task.id})
+
+            await delete_tasks(tasksToRemove,db)
+            db.commit()
+
+        #### Create Tasks ####
+        if tasksToCreate and user is not None:
+            for task_to_create in tasksToCreate:
+                task = create_task_in_db(task_to_create, db, user)
+                tasksToCreateInBot.append(TaskResponse.model_validate(task).model_dump(mode="json"))
+
+        #### UPDATE TASKS ####
+        for task in tasksToUpdate:
+            taskInDb = get_task_by_id_only(db, task.id)
+            if taskInDb:
+                update_existing_task(task, taskInDb, db)
+                tasksToUpdateInBot.append(TaskResponse.model_validate(task).model_dump(mode="json"))
+        db.commit()
+
+        #### EXECUTE TASKS ####
+        if tasksToExecute and user is not None:
+            for task in tasksToExecute:
+                tasksToExecuteInBot.append({"owner_id":user.id,"task_id":task})
+
+        print("tasks to update in bot - end backend",tasksToUpdateInBot)
+        await send_manager_tasks_to_remove_and_update(tasksToRemoveInBot,tasksToCreateInBot,tasksToUpdateInBot,tasksToExecuteInBot)
+
+    except Exception as e:
+        print(e)
+
+async def send_manager_tasks_to_remove_and_update(tasksToRemoveInBot = None,tasksToCreateInBot = None,tasksToUpdateInBot = None,tasksToExecuteInBot = None):
+    try:
+        async with httpx.AsyncClient() as client:
+            await client.post(
+                f"http://bot_manager:9001/create_remove_and_update_tasks",
+                json={"create":tasksToCreateInBot,"remove": tasksToRemoveInBot,"update":tasksToUpdateInBot,"execute":tasksToExecuteInBot},
+                timeout=3.0
+            )
+    except Exception as e:
+        print(e)
+
+@app.get("/get_task_by_id/{task_id}", response_model=TaskResponse)
+def get_task(task_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    task = get_task_by_id(db, task_id, user)
+    return task
+
+@app.get("/get_user_tasks", response_model=list[TaskResponse])
+def get_user_tasks(db: Session = Depends(get_db), user=Depends(get_current_user)):
+    tasks = get_tasks_for_user(db, user.id)
+    return tasks
+
+@app.get("/get_user_tasks_light", response_model=list[TaskResponseLight])
+async def get_user_tasks_light(db: Session = Depends(get_db), user=Depends(get_current_user)):
+    tasks = []
+    try:
+        async with httpx.AsyncClient() as client:
+            tasks = await client.get(
+                f"http://bot_manager:9001/get_ui_tasks_info/{user.id}",
+                timeout=3.0
+            )
+            # print("resp,",tasks.json())
+            return tasks.json()
+    except Exception as e:
+        print(e)
+    return tasks
+
+@app.get("/all_bots_start_tasks_request", response_model=TaskListResponse)
+def all_bots_start_tasks_request(db: Session = Depends(get_db)):
+    tasks = get_tasks_for_active_users(db)
+    return {"tasks":tasks}
+
+@app.post("/delete_tasks")
+async def delete_tasks(task_ids_to_Remove: list[int] , db: Session = Depends(get_db)):
+    for task_id in task_ids_to_Remove:
+        try:
+            remove_task_from_db(task_id,db)
+        except httpx.RequestError as e:
+            print("Could not remove task:", e)
+
+# Payments router
+@router.post("/payment/create-checkout-session")
+async def create_checkout_session(plan: str,user=Depends(get_current_user),db=Depends(get_db)):
+
+    # print(plan)
+
+    # jeśli nie masz customer_id, tworzysz pierwsze:
+    if not user.stripe_customer_id:
+        customer = stripe.Customer.create(email=user.email)
+        save_customer_id_to_db(db,user.id, customer.id)
+    else:
+        customer = stripe.Customer.retrieve(user.stripe_customer_id)
+
+    price_id = PRICE_MAP.get(plan)
+
+    session = stripe.checkout.Session.create(
+        mode="subscription",
+        customer=customer.id,
+        client_reference_id=user.id,   # powiązanie z Twoją bazą
+
+        line_items=[
+            {"price": price_id, "quantity": 1}
+        ],
+
+        success_url="https://twoja-domena/success",
+        cancel_url="https://twoja-domena/cancel",
+    )
+
+    return {"url": session.url}
+
+@router.delete("/delete_user_account")
+async def delete_user_account(
+    user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    # Tu poniżej też sprawdzać czy subskrypcja nie kończy się już określonego dnia !! bo jeśli tak, to wywala
+    # błąd - bo stripe już kończy tę subskrypcję kiedyś
+    # 1. anuluj subskrypcję w Stripe
+    try:
+        if user.subscription_id:
+            cancel_user_subscription_now(user)
+
+        await delete_user(user,db)
+
+        return {"status": "deleted"}
+    except:
+        return {"status": "unclear"}
+
+@router.delete("/user_stop_subscription_at_period_end")
+async def user_stop_subscription_at_period_end(
+    user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    cancel_subscription_at_period_end(user)
+
+    return {"status": "ok"}
+
+def cancel_user_subscription_now(user: User):
+    if not user.subscription_id:
+        return None
+
+    # natychmiastowe anulowanie
+    try:
+        return stripe.Subscription.delete(
+            user.subscription_id
+        )
+    except Exception as e:
+        print("cancel_user_subscription_now ",e)
+
+def cancel_subscription_at_period_end(user: User):
+    sub_id = user.subscription_id
+    # Sprawdzić czy subskrypcja kończy się określonego dnia
+    if not sub_id or not isinstance(sub_id, str):
+        raise HTTPException(
+            status_code=400,
+            detail="User has no active Stripe subscription"
+        )
+    stripe.Subscription.modify(
+        sub_id,
+        cancel_at_period_end=True
+    )
+
+@router.post("/stripe/webhook")
+async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
+    payload = await request.body()
+    sig = request.headers.get("stripe-signature")
+
+    try:
+        event = stripe.Webhook.construct_event(
+            payload, sig, STRIPE_WEBHOOK_SECRET
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    event_type = event["type"]
+    data = event["data"]["object"]
+
+    # ----------------------------------------------------------
+    # 0. Info: przygotowanie mapy price_id -> plan
+    # ----------------------------------------------------------
+
+    # ----------------------------------------------------------
+    # 1. checkout.session.completed → pierwsza płatność
+    #    TU ZAWSZE USTAWIAMY customer_id / subscription_id
+    # ----------------------------------------------------------
+    if event_type == "checkout.session.completed":
+        customer_id = data.get("customer")
+        subscription_id = data.get("subscription")
+        user_id = data.get("client_reference_id")
+
+        user = db.query(User).filter(User.id == user_id).first()
+
+        if user:
+            user.stripe_customer_id = customer_id
+            user.subscription_id = subscription_id
+            user.subscription_status = "active"
+            db.commit()
+
+            # jeśli user nie miał bota - a ma podane dane API keys to startujemy bota
+
+        return {"status": "checkout.session.completed processed"}
+
+    # ----------------------------------------------------------
+    # 2. invoice.paid → kolejny miesiąc opłacony
+    # ----------------------------------------------------------
+    if event_type == "invoice.paid":
+        customer_id = data.get("customer")
+        user = db.query(User).filter(User.stripe_customer_id == customer_id).first()
+
+        if user:
+            user.subscription_status = "active"
+            db.commit()
+
+            # jeśli user miał zawieszonego bota - a ma podane dane API keys to startujemy bota
+
+        return {"status": "invoice.paid processed"}
+
+
+    # ----------------------------------------------------------
+    # 3. invoice.payment_failed → pierwsza nieudana próba
+    # ----------------------------------------------------------
+    if event_type == "invoice.payment_failed":
+        customer_id = data.get("customer")
+        user = db.query(User).filter(User.stripe_customer_id == customer_id).first()
+
+        if user:
+            user.subscription_status = "past_due"  # Stripe będzie próbował ponownie
+            db.commit()
+
+        return {"status": "invoice.payment_failed processed"}
+
+
+    # ----------------------------------------------------------
+    # 4. customer.subscription.created / updated
+    #    → zawsze ma items → price_id → typ subskrypcji
+    # ----------------------------------------------------------
+    if event_type in ("customer.subscription.created", "customer.subscription.updated"):
+        customer_id = data.get("customer")
+        status = data.get("status")  # active/past_due/unpaid/canceled
+        price_id = data["items"]["data"][0]["price"]["id"]
+        subscription_type = REVERSE_PRICE_MAP.get(price_id)
+
+        user = db.query(User).filter(User.stripe_customer_id == customer_id).first()
+
+        # Uwaga: user może nie istnieć, jeśli created przyszło wcześniej niż checkout.session.completed
+        if not user:
+            return {"status": f"{event_type} but user not found"}
+
+        # ustawiamy typ planu
+        if subscription_type:
+            user.subscription_type = subscription_type
+
+        # ustawiamy status subskrypcji (tylko updated)
+        if event_type == "customer.subscription.updated":
+            if status == "active":
+                user.subscription_status = "active"
+            elif status == "past_due":
+                user.subscription_status = "past_due"
+            elif status in ["unpaid", "canceled"]:
+                user.subscription_status = "inactive"
+                #tu robimy stop bota dla usera
+                await stop_bot_for_user_by_id(user.id)
+
+        db.commit()
+        return {"status": f"{event_type} processed"}
+
+    if event_type == "customer.subscription.deleted":
+        customer_id = data.get("customer")
+        user = db.query(User).filter(User.stripe_customer_id == customer_id).first()
+
+        if user:
+            user.subscription_status = "inactive"
+            db.commit()
+            await stop_bot_for_user_by_id(user.id)
+
+
+    # ----------------------------------------------------------
+    # 5. Ignorujemy resztę
+    # ----------------------------------------------------------
+    return {"status": f"ignored event {event_type}"}
+
+
+
+# Router musi być na samym dole -> po zdefiniuwaniu wszysktich ścieżek
+app.include_router(router)

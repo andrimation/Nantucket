@@ -1,0 +1,180 @@
+from sqlalchemy.orm import Session
+from fastapi import FastAPI, Depends, HTTPException
+from .database import Base, engine, get_db
+from .models import User,UserPrint,RegisterRequest,CreateTaskReq,Task,BinanceApiKeys
+from .auth_functions import hash_password,verify_password,create_token,decode_token,oauth2_scheme
+from .APIKeysFunctions import encrypt
+from .APIKeysFunctions import decrypt
+
+################ USERS ###################
+def create_user(db: Session, username: str, password: str, email: str, phone: str):
+    hashed = hash_password(password)
+    user = User(
+        username=username,
+        password_hash=hashed,
+        email=email,
+        phone=phone
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+def delete_user_in_db(db: Session,user: User):
+    db.delete(user)
+    db.commit()
+
+async def get_current_user(
+    token: str = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+):
+    username = decode_token(token)
+    user = get_user_by_username(db, username)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+def get_user_by_username(db: Session, username: str):
+    return db.query(User).filter(User.username == username).first()
+
+def get_user_by_email(db: Session, email: str):
+    return db.query(User).filter(User.email == email).first()
+
+def get_user_by_phone(db: Session, phone: str):
+    return db.query(User).filter(User.phone == phone).first()
+
+def get_active_users_from_db(db: Session = Depends(get_db)):
+    users = (
+        db.query(User)
+        .filter(
+            User.subscription_status == "active",
+            User.APIKeyPublic.isnot(None),
+            User.APIKeyPublic != "",
+            User.APIKeyPrivate.isnot(None),
+            User.APIKeyPrivate != "",
+        )
+        .all()
+    )
+
+    for user in users:
+        user.APIKeyPublic = decrypt(user.APIKeyPublic)
+        user.APIKeyPrivate =  decrypt(user.APIKeyPrivate)
+
+    return users
+
+def save_customer_id_to_db(db: Session, user_id: int, customer_id: str):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.stripe_customer_id = customer_id
+    db.commit()
+    db.refresh(user)
+    return {"status": "updated", "user": user.subscription_status}
+
+def set_binance_api_keys_in_db(db:Session,req: BinanceApiKeys, user: User):
+    user.APIKeyPublic = encrypt(req.api_key_public)
+    user.APIKeyPrivate = encrypt(req.api_key_private)
+    db.commit()
+    db.refresh(user)
+
+################ USERS END ###################
+
+################ TASKS #######################
+def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
+    user = get_user_by_username(db, user.username)
+    if not user:
+        raise HTTPException(404, "User not found")
+    print("Create Task Req",req)
+    task = Task(
+        owner_id=user.id,
+        pair=req.pair.upper().strip(),
+        coin_amount_to_sell=req.coin_amount_to_sell,
+        coin_amount_to_buy_in_trade_currency=req.coin_amount_to_buy_in_trade_currency,
+        coin_buy_or_sell_price=req.coin_buy_or_sell_price,
+        current_profit_percentage=req.current_profit_percentage,
+        minimum_profit_percentage=req.minimum_profit_percentage,
+        maximum_buy_negative_percentage=req.maximum_buy_negative_percentage,
+        sell_lock_level_step=req.sell_lock_level_step,
+        sell_trigger_minus=req.sell_trigger_minus,
+        sell_start_lock=req.sell_start_lock,
+        buy_lock_level_step=req.buy_lock_level_step,
+        buy_trigger_minus=req.buy_trigger_minus,
+        buy_start_lock=req.buy_start_lock,
+        sell_or_buy=req.sell_or_buy,
+        if_one_sell=req.if_one_sell,
+        price_tick_size=req.price_tick_size,
+    )
+    print("created task",task)
+
+    db.add(task)
+    db.commit()
+    db.refresh(task)
+
+    return task
+
+def update_existing_task(inTask: CreateTaskReq,existingTask: Task, db: Session):
+    changed = False
+
+    def set_if_not_none(attr, value):
+        nonlocal changed
+        if value is not None and getattr(existingTask, attr) != value:
+            setattr(existingTask, attr, value)
+            changed = True
+
+    set_if_not_none("pair", inTask.pair)
+    set_if_not_none("coin_amount_to_sell", inTask.coin_amount_to_sell)
+    set_if_not_none("coin_amount_to_buy_in_trade_currency", inTask.coin_amount_to_buy_in_trade_currency)
+    set_if_not_none("coin_buy_or_sell_price", inTask.coin_buy_or_sell_price)
+    set_if_not_none("current_profit_percentage", inTask.current_profit_percentage)
+    set_if_not_none("minimum_profit_percentage", inTask.minimum_profit_percentage)
+    set_if_not_none("maximum_buy_negative_percentage", inTask.maximum_buy_negative_percentage)
+    set_if_not_none("sell_lock_level_step", inTask.sell_lock_level_step)
+    set_if_not_none("sell_trigger_minus", inTask.sell_trigger_minus)
+    set_if_not_none("sell_start_lock", inTask.sell_start_lock)
+    set_if_not_none("buy_lock_level_step", inTask.buy_lock_level_step)
+    set_if_not_none("buy_trigger_minus", inTask.buy_trigger_minus)
+    set_if_not_none("buy_start_lock", inTask.buy_start_lock)
+    set_if_not_none("sell_or_buy", inTask.sell_or_buy)
+    set_if_not_none("if_one_sell", inTask.if_one_sell)
+    set_if_not_none("price_tick_size", inTask.price_tick_size)
+
+    if changed:
+        db.add(existingTask)
+        db.flush()
+
+def get_task_by_id(db: Session, task_id: int, user: User):
+    task = db.query(Task).filter(Task.id == task_id).first()
+
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    if task.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to access this task")
+
+    return task
+
+def get_task_by_id_only(db: Session, task_id: int):
+    return db.query(Task).filter(Task.id == task_id).first()
+
+def get_tasks_for_user(db: Session, userId: int):
+    tasks = db.query(Task).filter(Task.owner_id == userId).all()
+    return tasks
+
+def get_tasks_for_active_users(db: Session):
+    tasks = (
+        db.query(Task)
+        .join(User, Task.owner_id == User.id)
+        .filter(User.subscription_status == "active")
+        .all()
+    )
+    return tasks
+
+def remove_task_from_db(task_id:int,db:Session):
+    task = db.query(Task).filter(Task.id == task_id).first()
+    if task:
+        db.delete(task)
+        db.commit()
+
+def delete_user_tasks_in_db(db: Session, user_id: int):
+    db.query(Task).filter(Task.owner_id == user_id).delete()
+    db.commit()

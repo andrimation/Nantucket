@@ -1,35 +1,229 @@
 import asyncio
 
-workers = {}
-user_configs = {}  # np. {"andrimation": {"message": "Hello!"}}
+from decimal import Decimal
+from bot import NantucketBot
+from models import StartBotReq,UpdateReq,TaskPayload,TaskList
+from binance.client import Client
+from binance.enums import *
+from StopLossTask import StopLossTask
+import httpx
 
-async def worker_loop(username: str):
-    print(f"[{username}] Worker started")
-    while True:
-        msg = user_configs.get(username, {}).get("message", "...")
-        print(f"[{username}] {msg}")
-        await asyncio.sleep(2)
+class BotsManager:
+    def __init__(self):
+        self.workers: dict[int, NantucketBot] = {}
+
+        self.binanceApiClient = Client()
+        self.global_exchange_info_cache = self.binanceApiClient.get_exchange_info()
+        self.global_symbol_cache = self.fill_symbol_cache()
+
+        self.manager_event_queue = asyncio.Queue()
+        self.manager_event_loop_task = None
+
+        # Tu nie wywołujemy nigdy żadnych funkcji z Http-requestami !! inne kontenery moga jeszcze nie być gotowe !!
+        # self.run_all_tasks_from_database()
+
+    def fill_symbol_cache(self):
+        symbol_cache = {}
+        for symbol in self.global_exchange_info_cache["symbols"]:
+            symbol_cache[symbol["symbol"].upper()] = symbol
+        return symbol_cache
+
+    def start_worker_for_user(self, user: StartBotReq):
+        if user.id in self.workers:
+            print("Worker already exists for", user.id)
+            bot = self.workers[user.id]
+            bot.start()
+            return  # ✅ NIE KASUJEMY
+
+        bot = NantucketBot(
+            user.id,
+            user.APIKeyPublic,
+            user.APIKeyPrivate,
+            self.global_exchange_info_cache,
+            self.global_symbol_cache,
+            self.manager_event_queue
+        )
+        bot.start()
+        self.workers[user.id] = bot
+
+    async def start_workers_for_all_active_users(self):
+        print("requesting for active users")
+        active_users = await self.request_for_all_active_users()
+        for active_user in active_users:
+            print(active_user)
+            self.start_worker_for_user(active_user)
+            tasks = await self.request_all_tasks_for_user(active_user.id)
+            await self.create_tasks(tasks)
+
+    def stop_worker(self, user_id: int):
+        print("Worker stopped for user ID ",user_id)
+        if user_id in self.workers:
+            self.workers[user_id].stop()
+            # del self.workers[user_id]
+
+    def delete_worker(self,user_id:int):
+        if user_id in self.workers:
+            # safe stop
+            self.workers[user_id].stop()
+            self.workers[user_id].SelfDestruction()
+            del self.workers[user_id]
+
+    def start_event_loop(self):
+        if not self.manager_event_loop_task:
+            self.manager_event_loop_task = asyncio.create_task(self.event_loop())
+
+    async def event_loop(self):
+        while True:
+            event = await self.manager_event_queue.get()
+            # print("event:",event)
+            await self.request_update_tasks_in_db(event)
+
+    def get_worker_status(self, user_id: int):
+        if user_id in self.workers.keys():
+            worker = self.workers.get(user_id)
+            if worker._running:
+                return {"status":True}
+            else:
+                return {"status": False}
+        else:
+            return {"status": False}
+
+    async def request_for_all_active_users(self) -> list[StartBotReq]:
+        try:
+            async with httpx.AsyncClient(timeout=5) as client:
+                resp = await client.get("http://backend:8000/get_active_users")
+                resp.raise_for_status()
+                users_data = resp.json()
+
+            active_users: list[StartBotReq] = []
+            for u in users_data:
+                active_users.append(
+                    StartBotReq(
+                        id=u["id"],
+                        APIKeyPublic=u["APIKeyPublic"],
+                        APIKeyPrivate=u["APIKeyPrivate"]
+                    )
+                )
+            return active_users
+
+        except Exception as e:
+            print("Error requesting active users:", e)
+            return []
 
 
-def start_worker(username: str):
-    if username in workers:
-        return
+#### TASKS ####
 
-    task = asyncio.create_task(worker_loop(username))
-    workers[username] = task
-    print(f"[{username}] worker started")
+    async def create_tasks(self,inTasksList: list[TaskPayload]):
+        if inTasksList:
+            for task in inTasksList:
+                if task.owner_id in self.workers.keys():
+                    worker = self.workers[task.owner_id]
+                    await worker.CreateNewStopLossTask(task)
+
+        return {"status": "ok", "count": len(inTasksList)}
+
+    async def remove_tasks_from_bots(self,tasksToRemove):
+        try:
+            for user_id,tasks_id in tasksToRemove.items():
+                worker = self.workers.get(user_id)
+                if not worker:
+                    continue
+                task_ids_to_remove = set(tasks_id)
+                await worker.remove_tasks_by_ids(task_ids_to_remove)
+
+        except Exception as e:
+            print("remove_tasks_from_bots ",e)
+
+    async def execute_tasks_in_bots(self,tasksToExecute):
+        try:
+            for user_id,tasks_id in tasksToExecute.items():
+                worker = self.workers.get(user_id)
+                if not worker:
+                    continue
+                task_ids_to_execute = set(tasks_id)
+                print("execute_tasks_in_bots ",task_ids_to_execute)
+                await worker.execute_tasks_by_ids(task_ids_to_execute)
+
+        except Exception as e:
+            print("execute_tasks_from_bots ",e)
+
+    async def update_tasks_in_bots(self, tasksUpdates: list[TaskPayload]):
+        try:
+            for update in tasksUpdates:
+                print("task updates ",tasksUpdates)
+                if update.owner_id in self.workers.keys():
+                    worker = self.workers[update.owner_id]
+                    await worker.UpdateExistingStopLossTask(update)
+        except Exception as e:
+            print("update_tasks_in_bots ",e)
+
+    async def request_all_tasks_for_user(self, user_id:int):
+        async with httpx.AsyncClient(timeout=3.0) as client:
+            try:
+                resp = await client.get(
+                    f"http://backend:8000/all_bots_start_tasks_request"
+                )
+                resp.raise_for_status()
+                data = resp.json()
+                tasksPayloads= [TaskPayload.model_validate(task) for task in data.get("tasks", [])]
+                print(tasksPayloads)
+                return tasksPayloads
+
+            except Exception as e:
+                print(f"all_bots_start_tasks_request error: {e}")
+                return []
+
+    async def request_update_tasks_in_db(self,tasksToUpdate):
+        try:
+            # print("tasksToUpdate",tasksToUpdate)
+            taskPayloadsList = self.build_task_list(tasksToUpdate.get("update", []))
+            payload = {
+                "update": [task.model_dump(mode="json") for task in taskPayloadsList],
+                "remove": [task.id for task in tasksToUpdate["remove"]],
+            }
+            print("payload",payload)
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                await client.post(
+                    "http://backend:8000/update_tasks_in_db",
+                    json=payload,
+                )
+
+        except Exception as e:
+            print(f"request_update_tasks_in_db error: {e}")
+
+    def build_task_list(self,bot_tasks: list[StopLossTask]):
+        return [self.bot_task_to_payload(t) for t in bot_tasks]
+
+    def bot_task_to_payload(self,task: StopLossTask) -> TaskPayload:
+        return TaskPayload(
+            id=task.id,
+            owner_id=task.owner_id,
+            pair=task.pair,
+
+            coin_amount_to_sell=Decimal(str(task.coin_amount_to_sell)),
+            coin_amount_to_buy_in_trade_currency=Decimal(str(task.coin_amount_to_buy_in_trade_currency)),
+            coin_buy_or_sell_price=Decimal(str(task.coin_buy_or_sell_price)),
+
+            current_profit_percentage=float(task.current_profit_percentage),
+            price_tick_size=Decimal(str(task.price_tick_size)),
+            if_one_sell=task.if_one_sell,
+
+            sell_or_buy=task.sell_or_buy,
+            minimum_profit_percentage=float(task.minimum_profit_percentage),
+            maximum_buy_negative_percentage=float(task.maximum_buy_negative_percentage),
+
+            sell_lock_level_step=float(task.sell_lock_level_step),
+            sell_trigger_minus=float(task.sell_trigger_minus),
+            sell_start_lock=float(task.sell_start_lock),
+
+            buy_lock_level_step=float(task.buy_lock_level_step),
+            buy_trigger_minus=float(task.buy_trigger_minus),
+            buy_start_lock=float(task.buy_start_lock),
+        )
 
 
-def stop_worker(username: str):
-    if username in workers:
-        workers[username].cancel()
-        del workers[username]
-        print(f"[{username}] worker stopped")
+#### REDIS LISTEN #####
 
-
-def update_message(username: str, msg: str):
-    if username not in user_configs:
-        user_configs[username] = {}
-
-    user_configs[username]["message"] = msg
-    print(f"[{username}] message updated → {msg}")
+    def on_price(self, symbol: str, price: float):
+        for nantucketBot in self.workers.values():
+            nantucketBot.on_price(symbol, price)

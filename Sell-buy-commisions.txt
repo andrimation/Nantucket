@@ -1,0 +1,20 @@
+1 sell 
+
+bot_manager-1  | lot  {'filterType': 'LOT_SIZE', 'minQty': '0.10000000', 'maxQty': '92141578.00000000', 'stepSize': '0.10000000'}
+bot_manager-1  | to return {'step': Decimal('0.10000000'), 'min': Decimal('0.10000000'), 'max': Decimal('92141578.00000000')}
+bot_manager-1  | (True, {'symbol': 'ZKUSDC', 'orderId': 177607430, 'orderListId': -1, 'clientOrderId': 'x-HNA2TXFJf97c57cccd21415ad68c64', 'transactTime': 1766174392383, 'price': '0.00000000', 'origQty': '328.10000000', 'executedQty': '328.10000000', 'origQuoteOrderQty': '0.00000000', 'cummulativeQuoteQty': '8.97681600', 'status': 'FILLED', 'timeInForce': 'GTC', 'type': 'MARKET', 'side': 'SELL', 'workingTime': 1766174392383, 'fills': [{'price': '0.02736000', 'qty': '328.10000000', 'commission': '0.00852798', 'commissionAsset': 'USDC', 'tradeId': 5365729}], 'selfTradePreventionMode': 'EXPIRE_MAKER'})
+
+
+Buy
+
+bot_manager-1  |  (True, {'symbol': 'ZKUSDC', 'orderId': 177608000, 'orderListId': -1, 'clientOrderId': 'x-HNA2TXFJ571d9065c499d674177e2', 'transactTime': 1766174547527, 'price': '0.00000000', 'origQty': '325.40000000', 'executedQty': '325.40000000', 'origQuoteOrderQty': '8.97000000', 'cummulativeQuoteQty': '8.96802400', 'status': 'FILLED', 'timeInForce': 'GTC', 'type': 'MARKET', 'side': 'BUY', 'workingTime': 1766174547527, 'fills': [{'price': '0.02756000', 'qty': '325.40000000', 'commission': '0.30913000', 'commissionAsset': 'ZK', 'tradeId': 5365732}], 'selfTradePreventionMode': 'EXPIRE_MAKER'})
+bot_manager-1  |
+
+
+RESULT SELL:
+bot_manager-1  |
+bot_manager-1  |
+bot_manager-1  |  None
+bot_manager-1  |
+bot_manager-1  |
+bot_manager-1  |

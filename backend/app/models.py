@@ -1,22 +1,29 @@
-from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy import Column, Integer, String, ForeignKey,Numeric,Float,Boolean
+from sqlalchemy.dialects.mysql import DOUBLE
 from sqlalchemy.orm import relationship
 from pydantic import BaseModel
+from decimal import Decimal
+from pydantic import BaseModel
+from typing import List, Optional
 
 from .database import Base
-
 
 class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String, unique=True, index=True, nullable=False)
-    userdata = Column(String, unique=True, index=True, nullable=True)
     email = Column(String, unique=True, index=True, nullable=True)
     phone = Column(String, unique=True, index=True, nullable=True)
-
-    paymentDate = Column(String, unique=True, index=True, nullable=True)
-
     password_hash = Column(String, nullable=False)
+
+    APIKeyPublic = Column(String, unique=False,index=False,nullable=True)
+    APIKeyPrivate = Column(String, unique=False,index=False,nullable=True)
+
+    stripe_customer_id = Column(String, unique=True, index=True, nullable=True)
+    subscription_id = Column(String, unique=True, index=True, nullable=True)
+    subscription_status = Column(String, unique=False, index=True, nullable=True)
+    subscription_type = Column(String, unique=False, index=True, nullable=True)
 
     # relacja 1-wiele: user → tasks
     tasks = relationship("Task", back_populates="owner", cascade="all, delete-orphan")
@@ -24,19 +31,127 @@ class User(Base):
 class UserPrint(BaseModel):
     id: int
     username: str
+    email: str | None = None
+    phone: str | None = None
+    stripe_customer_id: str | None = None
+    subscription_id: str | None = None
+    subscription_status: str | None = None
+    subscription_type: str | None = None
 
     class Config:
         from_attributes = True
 
+class UserResponseWithAPI(BaseModel):
+    id: int
+    APIKeyPublic: str | None = None
+    APIKeyPrivate: str | None = None
+    subscription_type: str | None = None
+
+    # pozwala na automatyczny odczyt z bazy
+    class Config:
+        from_attributes = True
+
+class RegisterRequest(BaseModel):
+    username: str
+    password: str
+    email: str
+    phone: str
+
+class BinanceApiKeys(BaseModel):
+    api_key_public: str
+    api_key_private: str
 
 class Task(Base):
     __tablename__ = "tasks"
 
     id = Column(Integer, primary_key=True, index=True)
-
-    # np. para tradingowa, typ strategii itp.
-    symbol = Column(String, nullable=False)
-    description = Column(String, nullable=True)
-
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     owner = relationship("User", back_populates="tasks")
+
+    pair = Column(String, unique=False,index=True,nullable=False)
+    coin_amount_to_sell = Column(Numeric(30, 18), nullable=False)
+    coin_amount_to_buy_in_trade_currency = Column(Numeric(18, 8), nullable=False)
+    coin_buy_or_sell_price = Column(Numeric(30, 18), nullable=False)
+    current_profit_percentage = Column(Float, nullable=False)
+    price_tick_size = Column(Numeric(30, 18), nullable=False)
+    if_one_sell = Column(Boolean,nullable=False)
+    # coolDownStoper = Column(Integer, nullable=False,default=60) <- puki co skip
+    sell_or_buy = Column(String, unique=False,index=True,nullable=False)
+
+    minimum_profit_percentage = Column(Float, nullable=False)
+    maximum_buy_negative_percentage = Column(Float, nullable=False)
+
+    sell_lock_level_step = Column(Float, nullable=False)
+    sell_trigger_minus = Column(Float, nullable=False)
+    sell_start_lock = Column(Float, nullable=False)
+    buy_lock_level_step = Column(Float, nullable=False)
+    buy_trigger_minus = Column(Float, nullable=False)
+    buy_start_lock = Column(Float, nullable=False)
+
+    # Ulepszenie cooldowna - zapisuje ostatni stan ?
+    # coolDownSeconds = Column(Integer, nullable=False, default=3600)
+    # lastExecutionTimestamp = Column(Integer, nullable=True)  # unix time
+
+class CreateTaskReq(BaseModel):
+    pair: str
+    coin_amount_to_sell: Decimal
+    coin_amount_to_buy_in_trade_currency: Decimal
+    coin_buy_or_sell_price: Decimal
+    current_profit_percentage: float
+    minimum_profit_percentage: float
+    maximum_buy_negative_percentage: float
+
+    sell_lock_level_step: float
+    sell_trigger_minus: float
+    sell_start_lock: float
+
+    buy_lock_level_step: float
+    buy_trigger_minus: float
+    buy_start_lock: float
+
+    sell_or_buy: str
+    if_one_sell: bool
+    price_tick_size: Decimal
+
+class TaskResponse(CreateTaskReq):
+    id: int
+    owner_id: int
+
+    # pozwala na automatyczny odczyt z bazy
+    class Config:
+        from_attributes = True
+
+class TaskListResponse(BaseModel):
+    tasks: list[TaskResponse]
+
+class TaskUpdateRemoveRequest(BaseModel):
+    create: Optional[List[TaskResponse]] = []
+    update: Optional[List[TaskResponse]] = []
+    execute: Optional[List[int]] = []
+    remove: Optional[List[int]] = []
+
+class TaskResponseLight(BaseModel):
+    id: int
+    pair: str
+    coin_amount_to_sell: Decimal
+    coin_amount_to_buy_in_trade_currency: Decimal
+    coin_buy_or_sell_price: Decimal
+    current_profit_percentage: float
+    current_trailing_level: int
+
+    sell_or_buy: str
+    if_one_sell: bool
+
+    class Config:
+        from_attributes = True
+
+class TaskListLightResponse(BaseModel):
+    tasks: list[TaskResponseLight]
+
+class UserIdRequest(BaseModel):
+    user_id: int
+
+
+
+
+

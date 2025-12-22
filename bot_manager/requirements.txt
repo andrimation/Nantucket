@@ -2,3 +2,6 @@ fastapi
 asyncio
 redis
 uvicorn[standard]
+sqlalchemy
+python-binance
+httpx

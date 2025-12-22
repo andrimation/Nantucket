@@ -1,14 +1,110 @@
+#######  Zakończone:
 # Logowanie -
 
 1) Strona Logowania + Rejestracje
 
-- Kiedy użytkownik nie jest zalogowany ukrywamy wszystkie przyciski w panelu bocznym ( albo są disabled )
-- Pod przyciskiem Zaloguj daje Przycisk rejestracja, który przenosi do strony rejestracji
--
-
-
-2) Płatność
-- dodać do bazy danych pole o ostatniej płatności.
+- Kiedy użytkownik nie jest zalogowany ukrywamy wszystkie przyciski w panelu bocznym ( albo są disabled ) +
+- Pod przyciskiem Zaloguj daje Przycisk rejestracja, który przenosi do strony rejestracji +
+- Nie można zarejestrować usera jeśli nazwa, mail, numer jest użyty +
+- Dodać przycisk Logout +
+- dodać do bazy danych pole o ostatniej płatności +
+- dodać pole z statusem subskrypcji +
 - dodać pole z typem subskrypcji
+- obsłużyć kwestię czy subskrypcja jest odnowiona +
+- Dodać zapisywanie i odczytywanie tasków z bazy danych +
+- Dodać odpalenie głównego loopa bota +
+- Połączyć taski z botami - niech bot odczytuje taski z bazy i wykonuje. +
+- Wyświetlanie tasków bota. +
+- Ogarnąć taski +
+Startujemy bota:
+    - Gdy użytkownik zalozy konto +
+    - Gdy bot manager się zresetuje i startujemy bota dla każdego użytkownika +
+    - Gdy wystąpiły errory i trzeba go zresetować. +
+- Dodać zamianę taska na buy albo sell w bazie danych ! ( i później zwrot do bota, że +
+- ogarnąć stronę dodawania tasków +
+- zrobić zeby nie można było dodać taska jak bot nie działa - i wyświetlić info +
+- zrobić ze po dodaniu taska wracamy na stronę z taskami +
+#########################
+
+W TRAKCIE :
+
+
+    - zrobić że jak bot nie działa bo nie ma subskrypcji, to przenosi nas na stronę opłat !
+    - uruchomić bota z binance - tak aby mógł składać zlecenia. Pobierać info zwrotne ze zleceń i je zapisywać.
+    - złączyć add i edit tasks
+    - dodać coś takiego że jak user wpisze jakieś ze dane, to żeby task nie szedł do bazy
+
+#### BACKLOG: ####
+
+2) Płatność i subskrypcje
+
+- Dodać zablokowanie konta i przeniesienie na strone platnosci jesli subskrypcja jest nie oplacona
+- dodać blik
+- GENERALNIE Z SUBSKRYPCJAMI jest problem żeby wiedzieć jaki jest wykupiony przez usera typ subskrypcji  - Puki co testowo jest subskrypcja Lite dla wszystkich userów.
+WEBHOOKI NIE DZIALAJA JAK NIE WYSTARTUJE NASŁUCHU !!
+
+
+3) Bot manager, bot itp
+- Żeby taskowi można było podawać odrazu procenty z jakimi ma startować ( czyli funkcja generate tasks )
+- Zeby można było ustawić czas cooldown
+
+- Start/Stop bota
+    - Gdy użytkownik miał nieopłaconą subskrypcję i została opłacona
+
+
+    Zatrzymywanie Bota - PRZETESTOWAĆ !
+    Zatrzymujemy bota:
+    - Gdy użytkownik usunął konto +
+    - Gdy użytkownik nie opłacił subskrypcji +
+
+    - Na stronie z taskami mamy przycisk "Create your bot" +
+
+    - Po jego wciśnieciu - jeśli user nie ma opłaconej subskrypcji albo nie ma podanych
+    danych api - przenosimy go na stronę - w pierwszej kolejności na stronę płatności.
+    - Jeśli user opłaci i poda dane API - po kliknięciu "Start your bot" tworzymy bota
+    - I pojawia sie napis "Nantucket bot is running" +
+
+    - Generalnie wchodząc na stronę z taskami i botem, sprawdzany jest status bota +
+    - Jeśli bot działa to jest zielony napis "Nantucket Bot is running" +
+    - Jeśli bot nie działa, to pojawia się napis "Start Nantucket Bot" - no i +
+      jeśli bot zastopował bo nie opłacone to przenosi na strone płatności itp
+
+
+    - muszę dodać weryfikację po na stronie create task, że stepy muszą byc wypełnione - nie moga być 0 !
+      ( buy steps mogą być 0 - disabled jeśli jest checkbox if one sell )
+
+    - dodać żeby automatycznie wszystkie "," przecinki zamieniały się na kropki !
+
+    - Informowanie użytkownika o co chodzi -np że bot nie startuje bo nie masz kluczy api albo aktywnej subskrypcji
+
+    - Informacja ile czasu do końca subskrypcji zostało -
+
+    - Powrót do strony z botem po utworzeniu nowego taska lub edytowaniu starego ( + info czy się powiodło )
+
+    - Też że zbędne są pola buy przy one sell task
+
+    - Dodać możliwość zaczęcia od buy !
+
+    - Dodać lepsze printy errorów - że jak wywala jakiś error, np z taskiem to żeby było wiadomo który task, który user itp.
+
+    - Ogarnięcie kolejki zleceń binance - żeby nie naruszyć limitu API binance - dobra rada - SELL mają pierwszeństwo przed buy
+
+ZROBIĆ GITA NA CAŁY PROJEKT !!!
+
+4) Panel admina - żeby mi printowało wszystko - żebym mógł na żywo widzieć boty itp
+
+
+- Dodać możliwość startowania taska jako BUY ( np że ma kupić możliwie najtaniej od teraz i sprzedać. )
 
 - odblokowywać i zamyukać pole płatności jeśli okres od ostatniej płatności jest <= miesiąc
+
+- Dodac obsluge prawdziwego webhooka jak bedzie https
+
+- problem żeby nie dało sie edytować nie swoich tasków za pomocą kodu url
+
+- pamiętać żeby później przenieść wszystko na url https a nie lokalny IP !\
+
+- Pamietac o zastopowaniu workera jesli subskrypcja nie jest oplacona
+
+- Problem kolejki orderów - żeby nie przekroczyć liminu i weightu
+
