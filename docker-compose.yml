@@ -52,12 +52,14 @@ services:
     restart: unless-stopped
 
   caddy:
-    image: caddy:latest
+    image: caddy:2.8.4
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
     depends_on:
       - backend
     restart: unless-stopped
@@ -70,3 +72,5 @@ services:
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
