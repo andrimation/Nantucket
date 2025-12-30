@@ -1,10 +1,3 @@
 https://nantucket.com.pl, https://www.nantucket.com.pl {
-
-    root * /opt/Nantucket/frontend
-    try_files {path} /index.html
-    file_server
-
-    handle /api/* {
-        reverse_proxy backend:8000
-    }
+    reverse_proxy backend:8000
 }
