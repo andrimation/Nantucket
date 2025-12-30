@@ -5,6 +5,6 @@ https://nantucket.com.pl, https://www.nantucket.com.pl {
     file_server
 
     handle /api/* {
-        reverse_proxy backend:8000
+        reverse_proxy nantucket_backend:8000
     }
 }
