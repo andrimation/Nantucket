@@ -57,7 +57,7 @@ app.add_middleware(
 )
 
 #payments router
-router = APIRouter()
+router = APIRouter(prefix="/api")
 
 #Startuje baze danych, z takimi modelami jak są - ale nie będzie później robić migracji bazy itp
 # więc baza pozostanie bez zmian.
