@@ -1,10 +1,14 @@
 https://nantucket.com.pl, https://www.nantucket.com.pl {
 
+    # 1️⃣ Frontend – statyczne pliki Blazora
     root * /opt/Nantucket/frontend
     try_files {path} /index.html
     file_server
 
-    handle /api/* {
-        reverse_proxy backend:8000
+    # 2️⃣ Backend – wszystko, czego NIE ma w frontendzie
+    @backend {
+        not file
     }
+
+    reverse_proxy @backend backend:8000
 }
