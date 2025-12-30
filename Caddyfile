@@ -1,10 +1,15 @@
 https://nantucket.com.pl, https://www.nantucket.com.pl {
+    log {
+        output file /data/access.log
+    }
 
     root * /opt/Nantucket/frontend
-    try_files {path} /index.html
     file_server
 
-    handle /api/* {
+    # Próbujemy dopasować plik, jeśli nie ma - idziemy do index.html (SPA)
+    try_files {path} /index.html
+
+    handle_path /api/* {
         reverse_proxy nantucket_backend:8000
     }
 }
