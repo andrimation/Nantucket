@@ -14,7 +14,8 @@ https://nantucket.com.pl, https://www.nantucket.com.pl {
 
         # Dodanie nagłówków CORS
         header {
-            Access-Control-Allow-Origin *
+            # Zezwalaj tylko na Twoje konkretne domeny
+            Access-Control-Allow-Origin https://nantucket.com.pl https://www.nantucket.com.pl
             Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
             Access-Control-Allow-Headers "*"
         }
