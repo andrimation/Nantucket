@@ -1,21 +1,34 @@
 https://nantucket.com.pl, https://www.nantucket.com.pl {
+
     log {
         output file /data/access.log
     }
 
     root * /opt/Nantucket/frontend
 
-    # 1. WYMUSZONY PRIORYTET DLA API
     handle_path /api/* {
-        reverse_proxy nantucket_backend:8000
+        reverse_proxy nantucket_backend:8000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+        }
+
+        # Dodanie nagłówków CORS
+        header {
+            Access-Control-Allow-Origin *
+            Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+            Access-Control-Allow-Headers "*"
+        }
+
+        # Obsługa zapytań wstępnych (Preflight)
+        @options {
+            method OPTIONS
+        }
+        respond @options 204
     }
 
-    # 2. CAŁA RESZTA DLA BLAZORA
     handle {
         file_server
         try_files {path} /index.html
     }
 }
-
-
 
