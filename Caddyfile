@@ -11,21 +11,6 @@ https://nantucket.com.pl, https://www.nantucket.com.pl {
             header_up Host {host}
             header_up X-Real-IP {remote_host}
         }
-
-        # Dodanie nagłówków CORS
-        header {
-            # Zezwalaj tylko na Twoje konkretne domeny
-            # Access-Control-Allow-Origin https://nantucket.com.pl https://www.nantucket.com.pl
-            Access-Control-Allow-Origin *
-            Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
-            Access-Control-Allow-Headers "*"
-        }
-
-        # Obsługa zapytań wstępnych (Preflight)
-        @options {
-            method OPTIONS
-        }
-        respond @options 204
     }
 
     handle {
