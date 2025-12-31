@@ -47,7 +47,11 @@ Startujemy bota:
 info z binance o wszystkich parach +
 - Ok tymczasowo blokuje lokalną stronkę, booo mamy że serwer może działać tylko z określonymi adresami, a nie wszystkimi +
 - Zrobić żeby bot śmigał na serwerze, z co najmniej jednym userem - stale - żebym mógł go używać tak jak mojego bota w domu +
-
+- Pobierać fee w funkcji składania zlecenia, a nie w momencie "transformacji" taska z sell na buy i odwrotnie
+  - dlatego bo: jak kupuję na binance np za 30, to zlecam za 30, ale kupuje mi za 28.8, czyli pobiera mi z tej kwoty
+  - jednak jak składam zlecenie przez API za 30, to jakby próbuje kupić za pełne 30, a fee pobrać z ego co gdzieś zostało.
+  Jeśli jednak nic nie zostało, to zlecenie będzie odrzucone, bo nie ma z czego pobrać fee - fee rozwiązałem inaczej - po prostu mam
+  2 próby zakupu - pierwsza za kwotę którą podał user, druga za kwtę pomniejszoną o 0.0015 ( fee + troszkę )
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -55,10 +59,8 @@ WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na
 W TRAKCIE :
 
     - Przenieść taski z bota w domu do serwera - i niech tam sobie działa
-    - Pobierać fee w funkcji składania zlecenia, a nie w momencie "transformacji" taska z sell na buy i odwrotnie
-      - dlatego bo: jak kupuję na binance np za 30, to zlecam za 30, ale kupuje mi za 28.8, czyli pobiera mi z tej kwoty
-      - jednak jak składam zlecenie przez API za 30, to jakby próbuje kupić za pełne 30, a fee pobrać z ego co gdzieś zostało.
-      Jeśli jednak nic nie zostało, to zlecenie będzie odrzucone, bo nie ma z czego pobrać fee
+
+
 
     - zabezpieczenie wysyłania http pomiędzy kontenerami - zacząć od tego że połaczenia między kontenerami powinny iść
     po "network " networks:

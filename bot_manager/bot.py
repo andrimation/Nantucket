@@ -161,7 +161,6 @@ class NantucketBot:
                             sellPrice = float(response["fills"][0]["price"])
                             if not stopLossTask.if_one_sell:
                                 quote_received = float(response["cummulativeQuoteQty"])
-                                quote = "USDC"
 
                                 fee_in_quote = sum(
                                     float(f["commission"])
@@ -171,7 +170,6 @@ class NantucketBot:
 
                                 real_quote = quote_received - (fee_in_quote * 1.5)
 
-                                print("real_quote - sell : \n", real_quote, "\n")
                                 stopLossTask.ChangeTaskToBuy(sellPrice, real_quote)
                                 self.tasks_to_update.add(stopLossTask)
 
