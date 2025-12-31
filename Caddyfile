@@ -7,7 +7,7 @@ https://nantucket.com.pl, https://www.nantucket.com.pl {
     root * /opt/Nantucket/frontend
 
     handle_path /api/* {
-        reverse_proxy nantucket_backend:8000 {
+        reverse_proxy backend:8000 {
             header_up Host {host}
             header_up X-Real-IP {remote_host}
         }
