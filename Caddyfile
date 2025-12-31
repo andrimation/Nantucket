@@ -4,12 +4,18 @@ https://nantucket.com.pl, https://www.nantucket.com.pl {
     }
 
     root * /opt/Nantucket/frontend
-    file_server
 
-    # Próbujemy dopasować plik, jeśli nie ma - idziemy do index.html (SPA)
-    try_files {path} /index.html
-
+    # 1. WYMUSZONY PRIORYTET DLA API
     handle_path /api/* {
         reverse_proxy nantucket_backend:8000
     }
+
+    # 2. CAŁA RESZTA DLA BLAZORA
+    handle {
+        file_server
+        try_files {path} /index.html
+    }
 }
+
+
+
