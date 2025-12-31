@@ -45,14 +45,15 @@ Startujemy bota:
 - jedna funkcja do wysyłania requestów w C# ? +
 - zrobić żeby sprawdzanie czy podana para jest legitna było na serwerze - w sensie niech serwer sobi trzyma
 info z binance o wszystkich parach +
+- Ok tymczasowo blokuje lokalną stronkę, booo mamy że serwer może działać tylko z określonymi adresami, a nie wszystkimi +
+- Zrobić żeby bot śmigał na serwerze, z co najmniej jednym userem - stale - żebym mógł go używać tak jak mojego bota w domu +
+
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
 
 W TRAKCIE :
-    - Ok tymczasowo blokuje lokalną stronkę, booo mamy że serwer może działać tylko z określonymi adresami, a nie wszystkimi
 
-    - Zrobić żeby bot śmigał na serwerze, z co najmniej jednym userem - stale - żebym mógł go używać tak jak mojego bota w domu
     - Przenieść taski z bota w domu do serwera - i niech tam sobie działa
     - Pobierać fee w funkcji składania zlecenia, a nie w momencie "transformacji" taska z sell na buy i odwrotnie
       - dlatego bo: jak kupuję na binance np za 30, to zlecam za 30, ale kupuje mi za 28.8, czyli pobiera mi z tej kwoty
@@ -108,7 +109,11 @@ W TRAKCIE :
 
     - dodać checki żeby trailingi były poprawnie ustawione
 
+    - dodać możliwość zmiany hasła
 
+    - dodać odzyskiwanie hasła
+
+    - dodać wysyłanie maila z linkiem aktywacyjnym
 
 
 #### BACKLOG: ####

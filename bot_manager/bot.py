@@ -147,25 +147,13 @@ class NantucketBot:
     async def execute_trade_logic(self,stopLossTask,in_prices_snapshot):
         try:
             prices_snapshot = in_prices_snapshot
-
-            wasAnyTrailingLevelChanged = False
-
-            # DEBUG stopLossTask.CountCurrentProfitPercentage(float(self.forcedPrice))
-            print("current price ",float(prices_snapshot[stopLossTask.pair]))
             stopLossTask.CountCurrentProfitPercentage(float(prices_snapshot[stopLossTask.pair]))
-            print("current profit %",stopLossTask.current_profit_percentage)
-            changed = stopLossTask.SetTrailingLevel()
-            # hugeLossChange = stopLossTask.CheckHugeLoss()
-            # if changed or hugeLossChange:
-            #     wasAnyTrailingLevelChanged = True
-
             stopLossTask.CheckIfSellOrBuyTrigger()
 
             if stopLossTask.triggerBuyOrSell == True:
                 if stopLossTask.sell_or_buy == "SELL":
                     qty_str = self.format_quantity_for_symbol(stopLossTask.pair,stopLossTask.coin_amount_to_sell)
                     result = await self.place_sell_market_order(stopLossTask.pair, qty_str)
-                    print("RESULT SELL: \n\n\n", result, "\n\n\n")
                     if result is not None:
                         if result[0] == True:
                             # self.log_sell_order(result[1], stopLossTask)
@@ -180,7 +168,9 @@ class NantucketBot:
                                     for f in response["fills"]
                                     if f["commissionAsset"] == "USDC" or f["commissionAsset"] == "USDT"
                                 )
-                                real_quote = quote_received - (fee_in_quote + quote_received * self.BINANCE_FEE_RATE_FLOAT)
+
+                                real_quote = quote_received - (fee_in_quote * 1.5)
+
                                 print("real_quote - sell : \n", real_quote, "\n")
                                 stopLossTask.ChangeTaskToBuy(sellPrice, real_quote)
                                 self.tasks_to_update.add(stopLossTask)
@@ -194,32 +184,39 @@ class NantucketBot:
                         stopLossTask.triggerBuyOrSell = False
 
                 elif stopLossTask.sell_or_buy == "BUY":
+                    # Dwie próby zakupu
+                    try:
+                        # 1 Próba zakupu
+                        try:
+                            result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,stopLossTask.coin_amount_to_buy_in_trade_currency)
 
-                    # Ok raczej fee rate nie powinno być w tym miejscu doliczane, a w miejcu sprzedaży
-                    result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,stopLossTask.coin_amount_to_buy_in_trade_currency)
-                    print("RESULT BUY: \n\n\n",result,"\n\n\n")
-                    if result is not None:
-                        if result[0] == True:
-                            response = result[1]
-                            buyPrice = float(response["fills"][0]["price"])
+                        except Exception as e:
+                        # 2 Próba zakupu z odjęciem fee
+                            buy_amount_minus_fee = stopLossTask.coin_amount_to_buy_in_trade_currency - (stopLossTask.coin_amount_to_buy_in_trade_currency * 0.0015)
+                            result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,buy_amount_minus_fee)
 
-                            # Tu base na pewno musi być upper !
-                            base = stopLossTask.pair.replace("USDC", "")
+                        if result is not None:
+                            if result[0] == True:
+                                response = result[1]
+                                buyPrice = float(response["fills"][0]["price"])
 
-                            executed_qty = float(response["executedQty"])
-                            fee_in_base = sum(
-                                float(f["commission"])
-                                for f in response["fills"]
-                                if f["commissionAsset"] == base
-                            )
-                            print("fee in base",fee_in_base)
-                            real_base = executed_qty - fee_in_base
-                            print("real_base buy: \n", real_base, "\n")
-                            stopLossTask.ChangeTaskToSell(buyPrice, real_base)
-                            self.tasks_to_update.add(stopLossTask)
-                        else:
-                            print("Nie udao się kupić tasku !!!:   ", stopLossTask)
-                            stopLossTask.triggerBuyOrSell = False
+                                executed_qty = float(response["executedQty"])
+                                fee_in_base = sum(
+                                    float(f["commission"])
+                                    for f in response["fills"]
+                                    if f["commissionAsset"] == "USDC" or f["commissionAsset"] == "USDT"
+                                )
+                                real_base = executed_qty - fee_in_base
+                                stopLossTask.ChangeTaskToSell(buyPrice, real_base)
+                                self.tasks_to_update.add(stopLossTask)
+                            else:
+                                stopLossTask.triggerBuyOrSell = False
+
+                    # Próba zakupu się nie powiodła. Zwrócić info do UI i zpauzować task
+                    except Exception as e:
+                        print("execute_trade_logic BUY", e)
+                        pass
+
         except Exception as e:
             print("execute_trade_logic ",e)
 
@@ -227,8 +224,6 @@ class NantucketBot:
         try:
             info = self.symbol_cache[symbol]
             lot = next((f for f in info["filters"] if f["filterType"] == "LOT_SIZE"),None)
-
-            print("lot ",lot)
 
             if not lot:
                 print(f"LOT_SIZE filter not found for {symbol}")
@@ -245,12 +240,9 @@ class NantucketBot:
     def format_quantity_for_symbol(self, symbol, quantity):
         try:
             symbol = symbol
-
             filters = self.get_lot_filters(symbol)
-
             qty = Decimal(str(quantity))
             step = filters["step"]
-
             qty = (qty // step) * step
 
             if qty < filters["min"]:
