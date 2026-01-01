@@ -50,7 +50,6 @@ class BotsManager:
         print("requesting for active users")
         active_users = await self.request_for_all_active_users()
         for active_user in active_users:
-            print(active_user)
             self.start_worker_for_user(active_user)
             tasks = await self.request_all_tasks_for_user(active_user.id)
             await self.create_tasks(tasks)
@@ -166,7 +165,6 @@ class BotsManager:
                 resp.raise_for_status()
                 data = resp.json()
                 tasksPayloads= [TaskPayload.model_validate(task) for task in data.get("tasks", [])]
-                print(tasksPayloads)
                 return tasksPayloads
 
             except Exception as e:

@@ -372,9 +372,7 @@ class NantucketBot:
                 if stop_task is not None:
                     new_task.stop_task = stop_task
 
-                print("new task",new_task)
                 self.tasks.append(new_task)
-                print(self.tasks)
         except Exception as e:
             print(f"UpdateExistingStopLossTask ",e)
 
