@@ -60,8 +60,6 @@ W TRAKCIE :
 
     - Przenieść taski z bota w domu do serwera - i niech tam sobie działa
 
-
-
     - zabezpieczenie wysyłania http pomiędzy kontenerami - zacząć od tego że połaczenia między kontenerami powinny iść
     po "network " networks:
                       internal_net:
@@ -74,8 +72,9 @@ W TRAKCIE :
     - problem żeby nie dało sie edytować nie swoich tasków za pomocą kodu url
     - ogarnąć całe UI apki
 
-    - dodać info że po opłaceniu może być konieczne wylogowanie i zalogowanie - albo kliknięcie buttona start bot
+    - OGRANICZYĆ PRINTY !! - bo zjadają cpu !!
 
+    - dodać info że po opłaceniu może być konieczne wylogowanie i zalogowanie - albo kliknięcie buttona start bot
 
     - dodać info czy jakiś task sie wykonał ( np może być ikonka, i dopiero jak wejdziemy w detale tasku to można przeczytać
     .. w ogóle zrobić tak że zamiast edit, jest "details" - w details jest historia tasku, wszystkie edycje errory itp
@@ -87,6 +86,8 @@ W TRAKCIE :
       itp.
 
     - C# - jedna globalna zmienna z adresem serwera $"{serwer}/jakiśtam_coś"
+
+    - dodać obsługę CO kiedy nie uda się sprzeda taska albo kupić.
 
     - zrobić jeden modal window, który będzie dowolnie odpalany z różnych miejsc w kodzie,
     a nie zajmować kupę miejsca w każdym window
@@ -101,10 +102,6 @@ W TRAKCIE :
 
     - dodać obsługę USDT - do fee
 
-    - ( chyba jeśli fee jest pobierana w BNB to po prostu nie będzie jej w resulcie )
-
-    - dodanie jakiegoś info że coś się własnie wykonuje jak trzeba czekać
-
     - dodać szyfrowanie linków - tak żeby w przeglądarce nie było wiadomo co robi ! - albo UUID
 
     - dodać opcję włączenia cooldown
@@ -117,6 +114,13 @@ W TRAKCIE :
 
     - dodać wysyłanie maila z linkiem aktywacyjnym
 
+    - obsługa stripe ale już na nantucket.com.pl
+
+    - dodać stronę że sukces zakupu !
+
+    - dodać zapisyanie ustawień tasków jako presety - żeby user mógł tworzyć własne
+
+    - Zrobić graf który będzie rysował pozycję sell i buy itp na jakimś wykresie
 
 #### BACKLOG: ####
 

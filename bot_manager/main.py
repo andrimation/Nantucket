@@ -117,9 +117,11 @@ async def get_ui_tasks_info(user_id: int):
     worker = manager.workers.get(user_id)
     if not worker:
         return []
+
     print("worker in get_ui",worker)
     for task in worker.tasks:
         print(task,task.id)
+
     try:
         return worker.tasks
 

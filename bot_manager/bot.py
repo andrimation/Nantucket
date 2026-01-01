@@ -46,7 +46,6 @@ class NantucketBot:
             for task in tasks_snapshot:
                 if not task.stop_task:
                     if task.pair in prices_snapshot.keys():
-                        print("task in prices snapshot !!!!")
                         await self.execute_trade_logic(task,prices_snapshot)
                 else:
                     pass
@@ -63,7 +62,6 @@ class NantucketBot:
                 queueTask["update"] = list(tasksToUpdateSnapshot)
 
             if queueTask["update"] or queueTask["remove"]:
-                print("queue tasks: ",queueTask)
                 await self.put_queue_task(queueTask)
 
             await asyncio.sleep(1)
