@@ -52,13 +52,16 @@ info z binance o wszystkich parach +
   - jednak jak składam zlecenie przez API za 30, to jakby próbuje kupić za pełne 30, a fee pobrać z ego co gdzieś zostało.
   Jeśli jednak nic nie zostało, to zlecenie będzie odrzucone, bo nie ma z czego pobrać fee - fee rozwiązałem inaczej - po prostu mam
   2 próby zakupu - pierwsza za kwotę którą podał user, druga za kwtę pomniejszoną o 0.0015 ( fee + troszkę )
+
+- Przenieść taski z bota w domu do serwera - i niech tam sobie działa
+- OGRANICZYĆ PRINTY !! - bo zjadają cpu !!
+
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
 
 W TRAKCIE :
 
-    - Przenieść taski z bota w domu do serwera - i niech tam sobie działa
 
     - zabezpieczenie wysyłania http pomiędzy kontenerami - zacząć od tego że połaczenia między kontenerami powinny iść
     po "network " networks:
@@ -72,15 +75,18 @@ W TRAKCIE :
     - problem żeby nie dało sie edytować nie swoich tasków za pomocą kodu url
     - ogarnąć całe UI apki
 
-    - OGRANICZYĆ PRINTY !! - bo zjadają cpu !!
+     - obsługa stripe ale już na nantucket.com.pl
 
     - dodać info że po opłaceniu może być konieczne wylogowanie i zalogowanie - albo kliknięcie buttona start bot
 
     - dodać info czy jakiś task sie wykonał ( np może być ikonka, i dopiero jak wejdziemy w detale tasku to można przeczytać
     .. w ogóle zrobić tak że zamiast edit, jest "details" - w details jest historia tasku, wszystkie edycje errory itp
     .. + jest przycisk edit task !
+    - albo zrobić taski rozwijalne - że jak przyjdzie jakieś info z bota, to że można rozwinąć taska i przeczytać.
 
     - muszę dodać info, czy dana sprzedaż pokryje FEE !
+
+    - Co jeśli sprzedaż tasku się nie powiedzie? Dodać - info że błąd tasku i że trzeba np stworzyć go od początku
 
     - dodać zakładkę z informacją o stanie monet - ile jest w bocie, czy mamy np w użyciu więcej coinów niż mamy
       itp.
@@ -92,7 +98,7 @@ W TRAKCIE :
     - zrobić jeden modal window, który będzie dowolnie odpalany z różnych miejsc w kodzie,
     a nie zajmować kupę miejsca w każdym window
 
-    - dodaćinfo jeśli minimum profit - max buy jest za mały żeby trailing na start levelu się wykonał
+    - dodać info jeśli minimum profit - max buy jest za mały żeby trailing na start levelu się wykonał
 
     - refaktoryzować kod - żeby był nieco jaśniejszy i czytelniejszy
 
@@ -114,13 +120,16 @@ W TRAKCIE :
 
     - dodać wysyłanie maila z linkiem aktywacyjnym
 
-    - obsługa stripe ale już na nantucket.com.pl
+    - OPTYMALIZACJA !! Żeby bot zużywał mniej CPU !
 
     - dodać stronę że sukces zakupu !
 
     - dodać zapisyanie ustawień tasków jako presety - żeby user mógł tworzyć własne
 
     - Zrobić graf który będzie rysował pozycję sell i buy itp na jakimś wykresie
+
+    - napisać skrypt do stworzenia bardzo dużej ilości userów z maksymalną ilością tasków ( 30 ) - i niech taski mają ustawienia
+    puki co nie możliwe do zralizowania - np btc entry prise 130 000
 
 #### BACKLOG: ####
 

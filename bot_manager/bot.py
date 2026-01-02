@@ -146,6 +146,7 @@ class NantucketBot:
         try:
             prices_snapshot = in_prices_snapshot
             stopLossTask.CountCurrentProfitPercentage(float(prices_snapshot[stopLossTask.pair]))
+            stopLossTask.SetTrailingLevel()
             stopLossTask.CheckIfSellOrBuyTrigger()
 
             if stopLossTask.triggerBuyOrSell == True:
