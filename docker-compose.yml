@@ -6,17 +6,14 @@ services:
         condition: service_healthy
     volumes:
       - ./backend:/app
-    environment:
-      API_MASTER_KEY: "vFh35YU54pw0T_wN2gTBLVJ76bNRdTgv-N4K9QaKcf4="
-      DATABASE_URL: "postgresql+psycopg2://app_user:app_pass@db:5432/app_db"
-      STRIPE_SECRET_KEY: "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"
-      STRIPE_WEBHOOK_SECRET: "whsec_UBiG3gEkyZRifpMvjKMI4jc3GDPyQkNj"
+    env_file:
+      - .env
     restart: unless-stopped
 
   bot_manager:
     build: ./bot_manager
-    environment:
-      DATABASE_URL: "postgresql+psycopg2://app_user:app_pass@db:5432/app_db"
+    env_file:
+      - .env
     depends_on:
       - backend
       - redis
@@ -39,6 +36,8 @@ services:
       interval: 2s
       timeout: 2s
       retries: 10
+    ports:
+      - "5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     restart: unless-stopped
@@ -60,6 +59,8 @@ services:
 
   redis:
     image: redis:7
+    ports:
+      - "6379:6379"
     restart: unless-stopped
 
 volumes:
