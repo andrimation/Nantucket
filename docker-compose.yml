@@ -1,8 +1,6 @@
 services:
   backend:
     build: ./backend
-    ports:
-      - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -17,8 +15,6 @@ services:
 
   bot_manager:
     build: ./bot_manager
-    ports:
-      - "9001:9001"
     environment:
       DATABASE_URL: "postgresql+psycopg2://app_user:app_pass@db:5432/app_db"
     depends_on:
@@ -30,8 +26,6 @@ services:
     build: ./ws_feeder
     depends_on:
       - redis
-    ports:
-      - "9002:9002"
     restart: unless-stopped
 
   db:
@@ -45,8 +39,6 @@ services:
       interval: 2s
       timeout: 2s
       retries: 10
-    ports:
-      - "5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     restart: unless-stopped
@@ -68,8 +60,6 @@ services:
 
   redis:
     image: redis:7
-    ports:
-      - "6379:6379"
     restart: unless-stopped
 
 volumes:
