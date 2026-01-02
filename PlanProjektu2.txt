@@ -55,25 +55,28 @@ info z binance o wszystkich parach +
 
 - Przenieść taski z bota w domu do serwera - i niech tam sobie działa
 - OGRANICZYĆ PRINTY !! - bo zjadają cpu !!
+- zabezpieczenie wysyłania http pomiędzy kontenerami - zacząć od tego że połaczenia między kontenerami powinny iść
 
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
 
 W TRAKCIE :
+    - Klucze i klucze API przenieś co .env na serwerze !
 
 
-    - zabezpieczenie wysyłania http pomiędzy kontenerami - zacząć od tego że połaczenia między kontenerami powinny iść
-    po "network " networks:
+    użyć networks pomiędzy kontenerami
                       internal_net:
                         driver: bridge
                         internal: true
-    - Klucze i klucze API przenieś co .env na serwerze !
+
     - upewnić sie że nie printujemy kluczy API
     - posprawdzać zabezpieczenia gdzie się da i przemyśleć
     - dodać obsługę rodzaju zubskrypcji - w zalezności od rodzaju, zmieniać ilosć dostępnych tasków
     - problem żeby nie dało sie edytować nie swoich tasków za pomocą kodu url
     - ogarnąć całe UI apki
+
+    - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
      - obsługa stripe ale już na nantucket.com.pl
 
