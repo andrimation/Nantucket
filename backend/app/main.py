@@ -3,6 +3,7 @@ from typing import Dict
 from .database import Base, engine, get_db
 from .models import User, UserPrint, RegisterRequest, CreateTaskReq, Task, BinanceApiKeys, TaskResponse, UserResponseWithAPI, TaskListResponse, TaskResponseLight, TaskUpdateRemoveRequest,UserIdRequest
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from fastapi import Depends,status,FastAPI, HTTPException, Header,Request, APIRouter
 import httpx
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
@@ -282,20 +283,26 @@ async def validate_task_pair(req: Request,user=Depends(get_current_user)):
                 detail="bot_manager unavailable"
             )
 
-def Check_if_add_task_possible(user: User):
+def Check_if_add_task_possible(db: Session,user: User):
     if user.subscription_type == "Master":
         return True
 
-    tasksCount = len(user.tasks)
-    tasksCountForSubscriptionType = SUBSCRIPTION_TYPE_TASKS_MAP[user.subscription_type]
-    if tasksCount < tasksCountForSubscriptionType:
-        return True
-    else:
-        return False
+    max_tasks = SUBSCRIPTION_TYPE_TASKS_MAP[user.subscription_type]
+
+    current_tasks = (
+        db.query(func.count(Task.id))
+        .filter(
+            Task.owner_id == user.id,
+            Task.is_active == True  # jeśli masz
+        )
+        .scalar()
+    )
+
+    return current_tasks < max_tasks
 
 @app.get("/Check_if_add_task_possible_from_browser")
-async def Check_if_add_task_possible_from_browser(user=Depends(get_current_user)):
-    if Check_if_add_task_possible(user):
+async def Check_if_add_task_possible_from_browser(db:Session,user=Depends(get_current_user)):
+    if Check_if_add_task_possible(db,user):
         return {"status":True}
     else:
         return {"status":False}
@@ -303,7 +310,7 @@ async def Check_if_add_task_possible_from_browser(user=Depends(get_current_user)
 @app.post("/create_task")
 async def create_task(req: CreateTaskReq, db: Session = Depends(get_db),user=Depends(get_current_user)):
     try:
-        if Check_if_add_task_possible(user):
+        if Check_if_add_task_possible(db,user):
             task = create_task_in_db(req,db,user)
             task_response = {"tasks":[TaskResponse.model_validate(task).model_dump(mode="json")]}
         else:
