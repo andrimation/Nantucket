@@ -79,7 +79,7 @@ SUBSCRIPTION_TYPE_TASKS_MAP = {
     "Test": 2,
     "Lite": 3,
     "Medium": 6,
-    "Full": 25,
+    "Full": 25
 }
 
 # MODELE
@@ -283,6 +283,9 @@ async def validate_task_pair(req: Request):
             )
 
 def Check_if_add_task_possible(user: User):
+    if user.subscription_type == "Master":
+        return True
+    
     tasksCount = len(user.tasks)
     tasksCountForSubscriptionType = SUBSCRIPTION_TYPE_TASKS_MAP[user.subscription_type]
     if tasksCount < tasksCountForSubscriptionType:
