@@ -15,6 +15,7 @@ import stripe
 
 
 from .database_functions import (create_user,
+                                 get_user_by_id,
                                  get_user_by_username,
                                  get_user_by_email,
                                  get_user_by_phone,
@@ -74,6 +75,13 @@ PRICE_MAP = {
 }
 REVERSE_PRICE_MAP = {v: k for k, v in PRICE_MAP.items()}
 
+SUBSCRIPTION_TYPE_TASKS_MAP = {
+    "Test": 2,
+    "Lite": 3,
+    "Medium": 6,
+    "Full": 25,
+}
+
 # MODELE
 
 # API ROUTES
@@ -123,7 +131,7 @@ async def login(
     if not verify_password(password, user.password_hash):
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
-    token = create_token(username)
+    token = create_token(user.id)
     return {"access_token": token, "token_type": "bearer"}
 
 @app.get("/get_current_user_subscription_status")
@@ -202,7 +210,6 @@ async def start_bot_for_current_user(user=Depends(get_current_user)):
                 print("Bot manager offline:", e)
                 return {"status": False}
 
-    print("start_bot_for_current_user: api keys = '' ")
     return {"status": False}
 
 @app.post("/stop_bot_for_current_user")
@@ -275,11 +282,29 @@ async def validate_task_pair(req: Request):
                 detail="bot_manager unavailable"
             )
 
+def Check_if_add_task_possible(user: User):
+    tasksCount = len(user.tasks)
+    tasksCountForSubscriptionType = SUBSCRIPTION_TYPE_TASKS_MAP[user.subscription_type]
+    if tasksCount < tasksCountForSubscriptionType:
+        return True
+    else:
+        return False
+
+@app.get("/Check_if_add_task_possible_from_browser")
+async def Check_if_add_task_possible_from_browser(user=Depends(get_current_user)):
+    if Check_if_add_task_possible(user):
+        return {"status":True}
+    else:
+        return {"status":False}
+
 @app.post("/create_task")
 async def create_task(req: CreateTaskReq, db: Session = Depends(get_db),user=Depends(get_current_user)):
     try:
-        task = create_task_in_db(req,db,user)
-        task_response = {"tasks":[TaskResponse.model_validate(task).model_dump(mode="json")]}
+        if Check_if_add_task_possible(user):
+            task = create_task_in_db(req,db,user)
+            task_response = {"tasks":[TaskResponse.model_validate(task).model_dump(mode="json")]}
+        else:
+            return {"status": False}
     except:
         print("Could not create database task - skipping creating on worker")
         return {"status": False}
@@ -325,10 +350,8 @@ async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db, user = None):
 
         ##### Remove Tasks ####
         if tasksToRemove:
-            print("tasks to remove backend: ",tasksToRemove)
             for task_id in tasksToRemove:
                 db_task = get_task_by_id_only(db,task_id)
-                print("db task",db_task)
                 if db_task is not None:
                     tasksToRemoveInBot.append({"owner_id":db_task.owner_id,"task_id":db_task.id})
 
@@ -354,7 +377,6 @@ async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db, user = None):
             for task in tasksToExecute:
                 tasksToExecuteInBot.append({"owner_id":user.id,"task_id":task})
 
-        print("tasks to update in bot - end backend",tasksToUpdateInBot)
         await send_manager_tasks_to_remove_and_update(tasksToRemoveInBot,tasksToCreateInBot,tasksToUpdateInBot,tasksToExecuteInBot)
 
     except Exception as e:

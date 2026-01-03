@@ -113,7 +113,6 @@ async def create_remove_and_update_tasks(request: Request,_=Depends(verify_inter
             await manager.update_tasks_in_bots(tasks_updates_payloads)
 
         if tasksToExecute:
-            print("tasks to execute in create_remove_and_update_tasks ",tasksToExecute)
             await manager.execute_tasks_in_bots(tasksToExecute)
 
     except Exception as e:

@@ -58,6 +58,10 @@ info z binance o wszystkich parach +
 - zabezpieczenie wysyłania http pomiędzy kontenerami - zacząć od tego że połaczenia między kontenerami powinny iść
 - Klucze i klucze API przenieś co .env na serwerze !
 - obsługa stripe ale już na nantucket.com.pl
+- problem żeby nie dało sie edytować nie swoich tasków za pomocą kodu url
+- upewnić sie że nie printujemy kluczy API
+- posprawdzać zabezpieczenia gdzie się da i przemyśleć
+- refaktoryzować kod - żeby był nieco jaśniejszy i czytelniejszy
 
 #########################
 
@@ -67,7 +71,9 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - problem żeby nie dało sie edytować nie swoich tasków za pomocą kodu url
+    - dodać obsługę rodzaju subskrypcji - w zalezności od rodzaju, zmieniać ilosć dostępnych tasków
+      - ok wiemy że w database zmieniają się subscription type.
+      -
 
 
     użyć networks pomiędzy kontenerami
@@ -75,9 +81,6 @@ W TRAKCIE :
                         driver: bridge
                         internal: true
 
-    - upewnić sie że nie printujemy kluczy API
-    - posprawdzać zabezpieczenia gdzie się da i przemyśleć
-    - dodać obsługę rodzaju zubskrypcji - w zalezności od rodzaju, zmieniać ilosć dostępnych tasków
     - ogarnąć całe UI apki
 
     - dodać info że po opłaceniu może być konieczne wylogowanie i zalogowanie - albo kliknięcie buttona start bot
@@ -102,8 +105,6 @@ W TRAKCIE :
     a nie zajmować kupę miejsca w każdym window
 
     - dodać info jeśli minimum profit - max buy jest za mały żeby trailing na start levelu się wykonał
-
-    - refaktoryzować kod - żeby był nieco jaśniejszy i czytelniejszy
 
     - dodać logi tasków - wszystkich operacji na taksku - utworzenia, zmiany, sprzedaży, kupna i errorów.
 
@@ -138,6 +139,8 @@ W TRAKCIE :
     task automatycznie podnosi cenę zakupu do średniej od czasu mocnego wzrostu ceny
 
     - dodać możliwość robienia tasków, które będą miały szersze widełki im
+
+    - PROBLEM limitów requestów api BINANCE - jak będzie więcej userów i więcej tasków to zaczynamy mieć problemy
 
 #### BACKLOG: ####
 

@@ -68,16 +68,13 @@ class NantucketBot:
 
     def start(self):
         if self._loopTask and not self._loopTask.done():
-            print(f"[{self.owner_id}] Worker already running")
             return
 
         async def _start_async():
             await self.sync_binance_time()
             self._loopTask = asyncio.create_task(self.loop())
-            print(f"User ID [{self.owner_id}] Worker started")
 
         asyncio.create_task(_start_async())
-        print(f"User ID [{self.owner_id}] Worker started")
 
     async def sync_binance_time(self):
         self.time_offset_stopper = time.time()
@@ -103,19 +100,16 @@ class NantucketBot:
 
     async def remove_tasks_by_ids(self,ids_to_remove):
         async with self._tasks_lock:
-            print("ids to remove",ids_to_remove)
             self.tasks = [task for task in self.tasks if task.id not in ids_to_remove]
 
     async def execute_tasks_by_ids(self,ids_to_execute):
         async with self._tasks_lock:
             for task in self.tasks:
-                print(f"execute_tasks_by_ids   taskid {task.id}   taskIds {ids_to_execute}   if {task.id in ids_to_execute}")
                 if task.id in ids_to_execute:
                     task.triggerBuyOrSell = True
 
 
     def stop(self):
-        print(f"User ID [{self.owner_id}] Stopping worker...")
         self._running = False
 
         if self._loopTask:
@@ -222,8 +216,8 @@ class NantucketBot:
             info = self.symbol_cache[symbol]
             lot = next((f for f in info["filters"] if f["filterType"] == "LOT_SIZE"),None)
 
-            if not lot:
-                print(f"LOT_SIZE filter not found for {symbol}")
+            # if not lot:
+            #     print(f"LOT_SIZE filter not found for {symbol}")
 
             toReturn = {
                 "step": Decimal(lot["stepSize"]),
@@ -335,12 +329,9 @@ class NantucketBot:
                         taskRequest.coin_amount_to_buy_in_trade_currency
                     )
                 )
-        else:
-            print(f"CreateNewStopLossTask coin name: {taskRequest.pair} not in symbol cache")
 
     async def UpdateExistingStopLossTask(self,taskRequest: TaskPayload,stop_task = None):
         try:
-            print("task request",taskRequest)
             async with self._tasks_lock:
                 old_task = None
                 for task in self.tasks:

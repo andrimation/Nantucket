@@ -28,11 +28,14 @@ async def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ):
-    username = decode_token(token)
-    user = get_user_by_username(db, username)
+    user_id = decode_token(token)
+    user = get_user_by_id(db, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     return user
+
+def get_user_by_id(db: Session, user_id: int):
+    return db.query(User).filter(User.id == user_id).first()
 
 def get_user_by_username(db: Session, username: str):
     return db.query(User).filter(User.username == username).first()
@@ -81,10 +84,9 @@ def set_binance_api_keys_in_db(db:Session,req: BinanceApiKeys, user: User):
 
 ################ TASKS #######################
 def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
-    user = get_user_by_username(db, user.username)
+    user = get_user_by_id(db, user.username)
     if not user:
         raise HTTPException(404, "User not found")
-    print("Create Task Req",req)
     task = Task(
         owner_id=user.id,
         pair=req.pair.upper().strip(),
@@ -104,7 +106,6 @@ def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
         if_one_sell=req.if_one_sell,
         price_tick_size=req.price_tick_size,
     )
-    print("created task",task)
 
     db.add(task)
     db.commit()

@@ -16,10 +16,10 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed: str) -> bool:
     return pwd_context.verify(password, hashed)
 
-def create_token(username: str) -> str:
-    return jwt.encode({"sub": username}, SECRET_KEY, algorithm=ALGORITHM)
+def create_token(user_id: str) -> str:
+    return jwt.encode({"sub": user_id}, SECRET_KEY, algorithm=ALGORITHM)
 
-def decode_token(token: str) -> str:
+def decode_token(token: str) -> int:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         return payload["sub"]

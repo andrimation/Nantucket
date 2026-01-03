@@ -33,10 +33,9 @@ class BotsManager:
 
     def start_worker_for_user(self, user: StartBotReq):
         if user.id in self.workers:
-            print("Worker already exists for", user.id)
             bot = self.workers[user.id]
             bot.start()
-            return  # ✅ NIE KASUJEMY
+            return
 
         bot = NantucketBot(
             user.id,
@@ -50,7 +49,6 @@ class BotsManager:
         self.workers[user.id] = bot
 
     async def start_workers_for_all_active_users(self):
-        print("requesting for active users")
         active_users = await self.request_for_all_active_users()
         for active_user in active_users:
             self.start_worker_for_user(active_user)
@@ -58,7 +56,6 @@ class BotsManager:
             await self.create_tasks(tasks)
 
     def stop_worker(self, user_id: int):
-        print("Worker stopped for user ID ",user_id)
         if user_id in self.workers:
             self.workers[user_id].stop()
             # del self.workers[user_id]
@@ -147,7 +144,6 @@ class BotsManager:
                 if not worker:
                     continue
                 task_ids_to_execute = set(tasks_id)
-                print("execute_tasks_in_bots ",task_ids_to_execute)
                 await worker.execute_tasks_by_ids(task_ids_to_execute)
 
         except Exception as e:
@@ -156,7 +152,6 @@ class BotsManager:
     async def update_tasks_in_bots(self, tasksUpdates: list[TaskPayload]):
         try:
             for update in tasksUpdates:
-                print("task updates ",tasksUpdates)
                 if update.owner_id in self.workers.keys():
                     worker = self.workers[update.owner_id]
                     await worker.UpdateExistingStopLossTask(update)
@@ -189,7 +184,6 @@ class BotsManager:
                 "update": [task.model_dump(mode="json") for task in taskPayloadsList],
                 "remove": [task.id for task in tasksToUpdate["remove"]],
             }
-            print("payload",payload)
             async with httpx.AsyncClient(timeout=5.0) as client:
                 await client.post(
                     "http://backend:8000/update_tasks_in_db_from_bot_manager",
