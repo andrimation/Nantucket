@@ -293,7 +293,6 @@ def Check_if_add_task_possible(db: Session,user: User):
         db.query(func.count(Task.id))
         .filter(
             Task.owner_id == user.id,
-            Task.is_active == True  # jeśli masz
         )
         .scalar()
     )
