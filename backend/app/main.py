@@ -284,6 +284,8 @@ async def validate_task_pair(req: Request,user=Depends(get_current_user)):
             )
 
 def Check_if_add_task_possible(db: Session,user: User):
+    print("kkkkkkkkkkkkkkkkkkk")
+    print(user.subscription_type)
     if user.subscription_type == "Master":
         return True
 
