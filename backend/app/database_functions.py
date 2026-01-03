@@ -84,7 +84,7 @@ def set_binance_api_keys_in_db(db:Session,req: BinanceApiKeys, user: User):
 
 ################ TASKS #######################
 def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
-    user = get_user_by_id(db, user.username)
+    user = get_user_by_id(db, user.id)
     if not user:
         raise HTTPException(404, "User not found")
     task = Task(

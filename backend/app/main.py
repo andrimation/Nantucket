@@ -266,7 +266,7 @@ async def get_current_user_bot_status(user=Depends(get_current_user)):
 
 ################################################# TASKS #################################################
 @app.post("/validate_task_pair")
-async def validate_task_pair(req: Request):
+async def validate_task_pair(req: Request,user=Depends(get_current_user)):
     async with httpx.AsyncClient(timeout=3.0) as client:
         try:
             answer = await client.post(f"http://bot_manager:9001/check_if_pair_valid",
