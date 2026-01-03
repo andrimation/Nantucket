@@ -301,7 +301,7 @@ def Check_if_add_task_possible(db: Session,user: User):
     return current_tasks < max_tasks
 
 @app.get("/Check_if_add_task_possible_from_browser")
-async def Check_if_add_task_possible_from_browser(db:Session,user=Depends(get_current_user)):
+async def Check_if_add_task_possible_from_browser(db:Session=Depends(get_db),user=Depends(get_current_user)):
     if Check_if_add_task_possible(db,user):
         return {"status":True}
     else:
