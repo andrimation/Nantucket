@@ -3,15 +3,13 @@ from typing import Dict
 from .database import Base, engine, get_db
 from .models import User, UserPrint, RegisterRequest, CreateTaskReq, Task, BinanceApiKeys, TaskResponse, UserResponseWithAPI, TaskListResponse, TaskResponseLight, TaskUpdateRemoveRequest,UserIdRequest
 from sqlalchemy.orm import Session
-from fastapi import Depends,status
+from fastapi import Depends,status,FastAPI, HTTPException, Header,Request, APIRouter
 import httpx
-from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi import Request, APIRouter, Depends
 from .APIKeysFunctions import check_if_binance_api_key_correct,decrypt
 import stripe
 
@@ -44,6 +42,7 @@ import os
 
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY")
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET")
+INTERNAL_KEY = os.getenv("INTERNAL_KEY")
 
 stripe.api_key = STRIPE_SECRET_KEY
 
@@ -78,11 +77,15 @@ REVERSE_PRICE_MAP = {v: k for k, v in PRICE_MAP.items()}
 # MODELE
 
 # API ROUTES
-
 # Main route
 @app.get("/")
 def root():
     return {"status": "ok"}
+
+# INTERNAL_KEY check function - uzyć tam gdzie np bot_manager requestuje coś od backend albo na odwrót - a nie ma tu weryfikacji usera
+def verify_internal_call(x_internal_key: str = Header(None)):
+    if x_internal_key != INTERNAL_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden")
 
 # LOGIN<USER<AUTH<REGISTER ITP !
 @app.post("/register")
@@ -139,7 +142,7 @@ async def get_current_user_api_keys_status(user: User = Depends(get_current_user
 
 ### Używamy gdy bot_manager padnie i musimy wystartować workerów dla wszystkich aktywnych userów
 @app.get("/get_active_users", response_model=list[UserResponseWithAPI])
-async def get_all_active_users(db: Session = Depends(get_db)):
+async def get_all_active_users(db: Session = Depends(get_db),_=Depends(verify_internal_call)):
     active_users = get_active_users_from_db(db)
     return active_users
 
@@ -159,7 +162,7 @@ async def provide_binance_api_keys(req: BinanceApiKeys, user=Depends(get_current
 async def logout(user=Depends(get_current_user)):
     return {"status": "logged_out"}
 
-async def delete_user(user=Depends(get_current_user), db: Session = Depends(get_db)):
+async def delete_user(user, db):
     await stop_bot_for_current_user(user)
     await delete_bot_for_user(user.id)
     delete_user_tasks_in_db(db,user.id)
@@ -189,8 +192,11 @@ async def start_bot_for_current_user(user=Depends(get_current_user)):
                 await client.post("http://bot_manager:9001/start_worker_for_user", json={
                     "id": user.id,
                     "APIKeyPublic": decrypted_api_public,
-                    "APIKeyPrivate": decrypted_api_private
-                })
+                    "APIKeyPrivate": decrypted_api_private},
+                    headers={
+                          "X-Internal-Key": INTERNAL_KEY
+                    }
+                                  )
                 return {"status": True}
             except httpx.RequestError as e:
                 print("Bot manager offline:", e)
@@ -209,7 +215,11 @@ async def stop_bot_for_user_by_id(user_id: int):
 async def stop_bot_for_user(user_id:int):
     async with httpx.AsyncClient(timeout=3.0) as client:
         try:
-            await client.post(f"http://bot_manager:9001/stop_worker/{user_id}")
+            await client.post(f"http://bot_manager:9001/stop_worker/{user_id}",
+                              headers={
+                                  "X-Internal-Key": INTERNAL_KEY
+                              }
+                            )
             return {"status": False}
 
         except httpx.RequestError as e:
@@ -220,8 +230,11 @@ async def delete_bot_for_user(user_id:int):
     async with httpx.AsyncClient(timeout=3.0) as client:
         try:
             resp = await client.post(f"http://bot_manager:9001/delete_worker",
-                              json={"user_id": user_id}
-                              )
+                              json={"user_id": user_id},
+                              headers={
+                                  "X-Internal-Key": INTERNAL_KEY
+                              }
+                            )
             resp.raise_for_status()
             return resp.json()
 
@@ -234,7 +247,10 @@ async def get_current_user_bot_status(user=Depends(get_current_user)):
     async with httpx.AsyncClient(timeout=3.0) as client:
         try:
             resp = await client.get(
-                f"http://bot_manager:9001/get_user_bot_status/{user.id}"
+                f"http://bot_manager:9001/get_user_bot_status/{user.id}",
+                headers={
+                    "X-Internal-Key": INTERNAL_KEY
+                }
             )
             return resp.json()
 
@@ -242,13 +258,15 @@ async def get_current_user_bot_status(user=Depends(get_current_user)):
             return {"status": False}
 
 ################################################# TASKS #################################################
-
 @app.post("/validate_task_pair")
 async def validate_task_pair(req: Request):
     async with httpx.AsyncClient(timeout=3.0) as client:
         try:
             answer = await client.post(f"http://bot_manager:9001/check_if_pair_valid",
-                              json= await req.json()
+                              json= await req.json(),
+                              headers={
+                                  "X-Internal-Key": INTERNAL_KEY
+                              }
                               )
             return answer.json()
         except httpx.RequestError:
@@ -256,7 +274,6 @@ async def validate_task_pair(req: Request):
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="bot_manager unavailable"
             )
-
 
 @app.post("/create_task")
 async def create_task(req: CreateTaskReq, db: Session = Depends(get_db),user=Depends(get_current_user)):
@@ -270,7 +287,10 @@ async def create_task(req: CreateTaskReq, db: Session = Depends(get_db),user=Dep
     async with httpx.AsyncClient(timeout=3.0) as client:
         try:
             await client.post(f"http://bot_manager:9001/create_tasks",
-                              json= task_response
+                              json= task_response,
+                              headers={
+                                  "X-Internal-Key": INTERNAL_KEY
+                              }
                               )
             return {"status": True}
         except httpx.RequestError as e:
@@ -286,8 +306,11 @@ async def create_task(req: CreateTaskReq, db: Session = Depends(get_db),user=Dep
 async def update_tasks_in_db_from_browser(inTasks: TaskUpdateRemoveRequest, db: Session = Depends(get_db), user = Depends(get_current_user)):
     await update_tasks_in_db(inTasks,db,user)
 
-@app.post("/update_tasks_in_db")
-async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db: Session = Depends(get_db), user = None):
+@app.post("/update_tasks_in_db_from_bot_manager")
+async def update_tasks_in_db_from_bot_manager(inTasks: TaskUpdateRemoveRequest, db: Session = Depends(get_db), user = None,_=Depends(verify_internal_call)):
+    await update_tasks_in_db(inTasks, db, user)
+
+async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db, user = None):
     try:
         tasksToCreate = inTasks.create
         tasksToRemove = inTasks.remove
@@ -343,6 +366,9 @@ async def send_manager_tasks_to_remove_and_update(tasksToRemoveInBot = None,task
             await client.post(
                 f"http://bot_manager:9001/create_remove_and_update_tasks",
                 json={"create":tasksToCreateInBot,"remove": tasksToRemoveInBot,"update":tasksToUpdateInBot,"execute":tasksToExecuteInBot},
+                headers={
+                    "X-Internal-Key": INTERNAL_KEY
+                },
                 timeout=3.0
             )
     except Exception as e:
@@ -365,6 +391,9 @@ async def get_user_tasks_light(db: Session = Depends(get_db), user=Depends(get_c
         async with httpx.AsyncClient() as client:
             tasks = await client.get(
                 f"http://bot_manager:9001/get_ui_tasks_info/{user.id}",
+                headers={
+                    "X-Internal-Key": INTERNAL_KEY
+                },
                 timeout=3.0
             )
             # print("resp,",tasks.json())
@@ -374,11 +403,10 @@ async def get_user_tasks_light(db: Session = Depends(get_db), user=Depends(get_c
     return tasks
 
 @app.get("/all_bots_start_tasks_request", response_model=TaskListResponse)
-def all_bots_start_tasks_request(db: Session = Depends(get_db)):
+def all_bots_start_tasks_request(db: Session = Depends(get_db),_=Depends(verify_internal_call)):
     tasks = get_tasks_for_active_users(db)
     return {"tasks":tasks}
 
-@app.post("/delete_tasks")
 async def delete_tasks(task_ids_to_Remove: list[int] , db: Session = Depends(get_db)):
     for task_id in task_ids_to_Remove:
         try:

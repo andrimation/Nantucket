@@ -7,6 +7,9 @@ from binance.client import Client
 from binance.enums import *
 from StopLossTask import StopLossTask
 import httpx
+import os
+
+INTERNAL_KEY = os.getenv("INTERNAL_KEY")
 
 class BotsManager:
     def __init__(self):
@@ -90,7 +93,11 @@ class BotsManager:
     async def request_for_all_active_users(self) -> list[StartBotReq]:
         try:
             async with httpx.AsyncClient(timeout=5) as client:
-                resp = await client.get("http://backend:8000/get_active_users")
+                resp = await client.get("http://backend:8000/get_active_users",
+                                        headers={
+                                            "X-Internal-Key": INTERNAL_KEY
+                                        }
+                                    )
                 resp.raise_for_status()
                 users_data = resp.json()
 
@@ -160,7 +167,10 @@ class BotsManager:
         async with httpx.AsyncClient(timeout=3.0) as client:
             try:
                 resp = await client.get(
-                    f"http://backend:8000/all_bots_start_tasks_request"
+                    f"http://backend:8000/all_bots_start_tasks_request",
+                    headers={
+                        "X-Internal-Key": INTERNAL_KEY
+                    }
                 )
                 resp.raise_for_status()
                 data = resp.json()
@@ -182,8 +192,11 @@ class BotsManager:
             print("payload",payload)
             async with httpx.AsyncClient(timeout=5.0) as client:
                 await client.post(
-                    "http://backend:8000/update_tasks_in_db",
+                    "http://backend:8000/update_tasks_in_db_from_bot_manager",
                     json=payload,
+                    headers={
+                        "X-Internal-Key": INTERNAL_KEY
+                    }
                 )
 
         except Exception as e:

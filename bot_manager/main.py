@@ -1,15 +1,22 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request,HTTPException, Header,Depends
 from pydantic import BaseModel
 from manager import BotsManager
 import asyncio
 from models import TaskPayload,TaskList,StartBotReq,UpdateReq,TaskResponseLight,UserIdRequest
 from price_listener import PriceSubscriber
+import os
 
 print(">>> LOADED bot_manager/main.py")
 
 app = FastAPI(title="Bot Manager API")
 manager = BotsManager()   # ✔️ tworzymy managera globalnie (tylko raz!)
 price_listener_task: asyncio.Task | None = None
+INTERNAL_KEY = os.getenv("INTERNAL_KEY")
+
+# INTERNAL_KEY check function
+def verify_internal_call(x_internal_key: str = Header(None)):
+    if x_internal_key != INTERNAL_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden")
 
 # Eventy --------------------------
 
@@ -37,40 +44,40 @@ async def start_all_workers_async():
 # ENDPOINTY -----------------------
 # To poniżej możliwe dopiero po podaniu przez usera kluczy API !!
 @app.post("/start_worker_for_user")
-async def start_worker(req: StartBotReq):
+async def start_worker(req: StartBotReq,_=Depends(verify_internal_call)):
     manager.start_worker_for_user(req)
     return {"status": "started"}
 
 @app.post("/stop_worker/{user_id}")
-async def stop_worker(user_id: int):
+async def stop_worker(user_id: int,_=Depends(verify_internal_call)):
     manager.stop_worker(user_id)
     return {"status": "stopped"}
 
 @app.post("/delete_worker")
-async def delete_worker(req: UserIdRequest):
+async def delete_worker(req: UserIdRequest,_=Depends(verify_internal_call)):
     manager.stop_worker(req.user_id)
     return {"status": "deleted"}
 
 @app.get("/get_user_bot_status/{user_id}")
-async def get_user_bot_status(user_id: int):
+async def get_user_bot_status(user_id: int,_=Depends(verify_internal_call)):
     status = manager.get_worker_status(user_id)
     return status
 
 ###### Binance ######
 @app.post("/check_if_pair_valid")
-async def check_if_pair_valid(req: Request):
+async def check_if_pair_valid(req: Request,_=Depends(verify_internal_call)):
     data = await req.json()
     pair = data.get("pair","").upper().strip()
     return {"pair_valid":pair in manager.global_symbol_cache.keys()}
 
 ###### Tasks #######
 @app.post("/create_tasks")
-async def create_tasks(payload: TaskList):
+async def create_tasks(payload: TaskList,_=Depends(verify_internal_call)):
     await manager.create_tasks(payload)
     return {"status": "ok", "count": len(payload.tasks)}
 
 @app.post("/create_remove_and_update_tasks")
-async def create_remove_and_update_tasks(request: Request):
+async def create_remove_and_update_tasks(request: Request,_=Depends(verify_internal_call)):
     try:
         data = await request.json()
         tasksToRemove = {}
@@ -113,7 +120,7 @@ async def create_remove_and_update_tasks(request: Request):
         print("remove_and_update_tasks ",e)
 
 @app.get("/get_ui_tasks_info/{user_id}", response_model=list[TaskResponseLight])
-async def get_ui_tasks_info(user_id: int):
+async def get_ui_tasks_info(user_id: int,_=Depends(verify_internal_call)):
     worker = manager.workers.get(user_id)
     if not worker:
         return []

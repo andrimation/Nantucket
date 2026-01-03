@@ -67,6 +67,8 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
+    - problem żeby nie dało sie edytować nie swoich tasków za pomocą kodu url
+
 
     użyć networks pomiędzy kontenerami
                       internal_net:
@@ -76,7 +78,6 @@ W TRAKCIE :
     - upewnić sie że nie printujemy kluczy API
     - posprawdzać zabezpieczenia gdzie się da i przemyśleć
     - dodać obsługę rodzaju zubskrypcji - w zalezności od rodzaju, zmieniać ilosć dostępnych tasków
-    - problem żeby nie dało sie edytować nie swoich tasków za pomocą kodu url
     - ogarnąć całe UI apki
 
     - dodać info że po opłaceniu może być konieczne wylogowanie i zalogowanie - albo kliknięcie buttona start bot
