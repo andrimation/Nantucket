@@ -288,7 +288,9 @@ def Check_if_add_task_possible(db: Session,user: User):
         return True
 
     max_tasks = SUBSCRIPTION_TYPE_TASKS_MAP[user.subscription_type]
-
+    print("kkkkkkkkkkkkkkkkkkk")
+    print(user.subscription_type)
+    print(max_tasks)
     current_tasks = (
         db.query(func.count(Task.id))
         .filter(
