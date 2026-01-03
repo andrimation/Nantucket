@@ -22,6 +22,6 @@ def create_token(user_id: int) -> str:
 def decode_token(token: str) -> int:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        return payload["sub"]
+        return int(payload["sub"])
     except:
         raise HTTPException(status_code=401, detail="Invalid token")
