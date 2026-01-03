@@ -68,6 +68,7 @@ router = APIRouter()
 
 #Prices Map
 PRICE_MAP = {
+    "Test": "price_1SlXVD1GMpVmNG8NmGpXpAaR",
     "Lite": "price_1SZFLf1GMpVmNG8NYgpkY3i9",
     "Medium": "price_1SZs6N1GMpVmNG8NRsEUOlWo",
     "Full": "price_1SZs6s1GMpVmNG8N4ghtDMvu",
