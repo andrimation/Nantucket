@@ -286,7 +286,7 @@ async def validate_task_pair(req: Request,user=Depends(get_current_user)):
 def Check_if_add_task_possible(db: Session,user: User):
     if user.subscription_type == "Master":
         return True
-
+    print(user.subscription_type)
     max_tasks = SUBSCRIPTION_TYPE_TASKS_MAP[user.subscription_type]
     current_tasks = (
         db.query(func.count(Task.id))
