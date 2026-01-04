@@ -161,7 +161,7 @@ class NantucketBot:
                                     if f["commissionAsset"] == "USDC" or f["commissionAsset"] == "USDT"
                                 )
 
-                                real_quote = quote_received - (fee_in_quote * 1.5)
+                                real_quote = quote_received - fee_in_quote
 
                                 stopLossTask.ChangeTaskToBuy(sellPrice, real_quote)
                                 self.tasks_to_update.add(stopLossTask)
@@ -182,7 +182,7 @@ class NantucketBot:
                             result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,stopLossTask.coin_amount_to_buy_in_trade_currency)
 
                         except Exception as e:
-                        # 2 Próba zakupu z odjęciem fee
+                        # 2 Próba zakupu z odjęciem fee - jeśli jest ten rzadki przypadek ze pobiera fee w USDC przy zakupie
                             buy_amount_minus_fee = stopLossTask.coin_amount_to_buy_in_trade_currency - (stopLossTask.coin_amount_to_buy_in_trade_currency * 0.0015)
                             result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,buy_amount_minus_fee)
 
@@ -192,13 +192,22 @@ class NantucketBot:
                                 buyPrice = float(response["fills"][0]["price"])
 
                                 executed_qty = float(response["executedQty"])
-                                fee_in_base = sum(
-                                    float(f["commission"])
-                                    for f in response["fills"]
-                                    if f["commissionAsset"] == "USDC" or f["commissionAsset"] == "USDT"
-                                )
-                                real_base = executed_qty - fee_in_base
-                                stopLossTask.ChangeTaskToSell(buyPrice, real_base)
+                                net_qty = executed_qty
+
+                                Coin = ""
+                                if stopLossTask.pair.count("USDC") != 0:
+                                    Coin = "USDC"
+                                elif stopLossTask.pair.count("USDT") != 0:
+                                    Coin = "USDT"
+                                base_asset = stopLossTask.pair.replace(Coin, "")
+
+                                for fill in response["fills"]:
+                                    asset = fill["commissionAsset"]
+                                    fee_amount = float(fill["commission"])
+                                    if asset == base_asset:  # np. BTC
+                                        net_qty -= fee_amount
+
+                                stopLossTask.ChangeTaskToSell(buyPrice, net_qty)
                                 self.tasks_to_update.add(stopLossTask)
                             else:
                                 stopLossTask.triggerBuyOrSell = False

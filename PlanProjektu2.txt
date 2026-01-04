@@ -62,7 +62,8 @@ info z binance o wszystkich parach +
 - upewnić sie że nie printujemy kluczy API
 - posprawdzać zabezpieczenia gdzie się da i przemyśleć
 - refaktoryzować kod - żeby był nieco jaśniejszy i czytelniejszy
-
+- dodać obsługę rodzaju subskrypcji - w zalezności od rodzaju, zmieniać ilosć dostępnych tasków
+  - ok wiemy że w database zmieniają się subscription type.
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -71,9 +72,7 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - dodać obsługę rodzaju subskrypcji - w zalezności od rodzaju, zmieniać ilosć dostępnych tasków
-      - ok wiemy że w database zmieniają się subscription type.
-      -
+    - ogarnąć całe UI apki
 
 
     użyć networks pomiędzy kontenerami
@@ -81,7 +80,6 @@ W TRAKCIE :
                         driver: bridge
                         internal: true
 
-    - ogarnąć całe UI apki
 
     - dodać info że po opłaceniu może być konieczne wylogowanie i zalogowanie - albo kliknięcie buttona start bot
 
