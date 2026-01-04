@@ -72,7 +72,7 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - ogarnąć całe UI apki
+    - ogarnąć całe UI apki  - strona logout i inne - np strona settings jest z dupy rozjechana
 
 
     użyć networks pomiędzy kontenerami
