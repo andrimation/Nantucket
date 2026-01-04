@@ -80,6 +80,7 @@ W TRAKCIE :
                         driver: bridge
                         internal: true
 
+    - Zrobić coś zeby stworzyć 100,200,300,500 1000 userów, każdy po 25 tasków i zobaczyć jak serwer to ciągnie.
 
     - dodać info że po opłaceniu może być konieczne wylogowanie i zalogowanie - albo kliknięcie buttona start bot
 
