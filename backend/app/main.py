@@ -79,7 +79,7 @@ REVERSE_PRICE_MAP = {v: k for k, v in PRICE_MAP.items()}
 SUBSCRIPTION_TYPE_TASKS_MAP = {
     "Test": 2,
     "Lite": 3,
-    "Medium": 6,
+    "Medium": 10,
     "Full": 25
 }
 
@@ -284,15 +284,10 @@ async def validate_task_pair(req: Request,user=Depends(get_current_user)):
             )
 
 def Check_if_add_task_possible(db: Session,user: User):
-    print("kkkkkkkkkkkkkkkkkkk")
-    print(user.subscription_type)
     if user.subscription_type == "Master":
         return True
 
     max_tasks = SUBSCRIPTION_TYPE_TASKS_MAP[user.subscription_type]
-    print("kkkkkkkkkkkkkkkkkkk")
-    print(user.subscription_type)
-    print(max_tasks)
     current_tasks = (
         db.query(func.count(Task.id))
         .filter(
