@@ -1,6 +1,7 @@
 from sqlalchemy import Column, Integer, String, ForeignKey,Numeric,Float,Boolean
 from sqlalchemy.dialects.mysql import DOUBLE
 from sqlalchemy.orm import relationship
+from sqlalchemy.sql import expression
 from pydantic import BaseModel
 from decimal import Decimal
 from pydantic import BaseModel
@@ -16,6 +17,7 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=True)
     phone = Column(String, unique=True, index=True, nullable=True)
     password_hash = Column(String, nullable=False)
+    is_active = Column(Boolean, nullable=False,default=False,server_default=expression.false())
 
     APIKeyPublic = Column(String, unique=False,index=False,nullable=True)
     APIKeyPrivate = Column(String, unique=False,index=False,nullable=True)

@@ -64,6 +64,8 @@ info z binance o wszystkich parach +
 - refaktoryzować kod - żeby był nieco jaśniejszy i czytelniejszy
 - dodać obsługę rodzaju subskrypcji - w zalezności od rodzaju, zmieniać ilosć dostępnych tasków
   - ok wiemy że w database zmieniają się subscription type.
+- ogarnąć całe UI apki  - strona logout i inne - np strona settings jest z dupy rozjechana
+- nie widać menu bocznego na telefonie
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -72,7 +74,31 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - ogarnąć całe UI apki  - strona logout i inne - np strona settings jest z dupy rozjechana
+    - dodać wysyłanie maila z linkiem aktywacyjnym
+        - najpierw dodać do modelu użytkownika pole bool = is_active
+
+
+    **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
+    Kolejka:
+        - dodać możliwość zmiany hasła
+        - dodać odzyskiwanie hasła
+        - ukryć ID taska
+        - dodać stronę że sukces zakupu ! ( przenieść po prostu na stronę settings ? )
+        - informacje o licencji i o ryzyku przy zakładaniu konta i przy opłacie subskrypcji !
+        - Zrobić graf który będzie rysował pozycję sell i buy itp na jakimś wykresie
+        - dodać info czy jakiś task sie wykonał ( jeśli task się nie wykonał, to oznaczamy taska jako failed - task jest
+          usuwany z bota i trafia do zakładki failed tasks, gdzie user może sprawdzić jego ustawienia i powód failu )
+        - wszystko na angielski
+
+        - Zrobić coś zeby stworzyć 100,200,300,500 1000 userów, każdy po 25 tasków i zobaczyć jak serwer to ciągnie.
+        - Zrobić statystykę zleceń binance w ciągu minuty - żeby móc śledzić na bieżąco jak wygląda zbliżanie się do
+          granicy zablokowania przez binance
+
+        - dodać stronę owned coins
+        - dodać stronę stats
+
+        - zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
+
 
 
     użyć networks pomiędzy kontenerami
@@ -80,21 +106,30 @@ W TRAKCIE :
                         driver: bridge
                         internal: true
 
-    - Zrobić coś zeby stworzyć 100,200,300,500 1000 userów, każdy po 25 tasków i zobaczyć jak serwer to ciągnie.
+    - zamiast ID taska, dodać status taska - czy jest active, czy cooldown, czy error czy coś innego
+
+    - dodać kolejkę zleceń na binance - zrobić żeby SELL miały priorytet przed buy jeśli istnieje ryzyko zbliżenia
+      się do limitu ( w ogóle zawsze niech SELL ma priorytet )
 
     - dodać info że po opłaceniu może być konieczne wylogowanie i zalogowanie - albo kliknięcie buttona start bot
 
-    - dodać info czy jakiś task sie wykonał ( np może być ikonka, i dopiero jak wejdziemy w detale tasku to można przeczytać
-    .. w ogóle zrobić tak że zamiast edit, jest "details" - w details jest historia tasku, wszystkie edycje errory itp
-    .. + jest przycisk edit task !
-    - albo zrobić taski rozwijalne - że jak przyjdzie jakieś info z bota, to że można rozwinąć taska i przeczytać.
-
     - muszę dodać info, czy dana sprzedaż pokryje FEE !
+
+    - dodać sprawdzenie czy mamy wystarczającą ilość monet na przyjęcie taska ( po odjęciu monet zablokowanych na binance
+      i używanych przez bota )
+
+    - problem z taskami - czy przechowywać je po ich zakończeniu - usunięciu przez usera
 
     - Co jeśli sprzedaż tasku się nie powiedzie? Dodać - info że błąd tasku i że trzeba np stworzyć go od początku
 
     - dodać zakładkę z informacją o stanie monet - ile jest w bocie, czy mamy np w użyciu więcej coinów niż mamy
       itp.
+
+    - sortowanie tasków / po cenie, ilości procentów, ilości monet itp itd i po nazwie
+
+    - usunięcie kluczy API do binance - równoznaczne z zatrzymaniem bota
+
+    - zrobić wersję polską i ang
 
     - C# - jedna globalna zmienna z adresem serwera $"{serwer}/jakiśtam_coś"
 
@@ -107,7 +142,9 @@ W TRAKCIE :
 
     - dodać logi tasków - wszystkich operacji na taksku - utworzenia, zmiany, sprzedaży, kupna i errorów.
 
-    - zamiast ID taska, dodać status taska - czy jest active, czy cooldown, czy error czy coś innego
+    - w wersji premium - dodać że zlecenia z wersji premium mają priorytet albo że zlecenia są składane jako
+      limit na binance i przesuwane wraz z levelami ( to wygeneruje więcej zleceń binance, ale może być game changerem
+      dla graczy z dużymi kwotami i ryzykiem  (tu np dodać subskrypcję ultra - za 35 eurasów albo 30.))
 
     - dodać obsługę USDT - do fee
 
@@ -117,19 +154,14 @@ W TRAKCIE :
 
     - dodać checki żeby trailingi były poprawnie ustawione
 
-    - dodać możliwość zmiany hasła
-
-    - dodać odzyskiwanie hasła
-
-    - dodać wysyłanie maila z linkiem aktywacyjnym
+    - dodać info czy jakiś task sie wykonał ( np może być ikonka, i dopiero jak wejdziemy w detale tasku to można przeczytać
+    .. w ogóle zrobić tak że zamiast edit, jest "details" - w details jest historia tasku, wszystkie edycje errory itp
+    .. + jest przycisk edit task !
+    - albo zrobić taski rozwijalne - że jak przyjdzie jakieś info z bota, to że można rozwinąć taska i przeczytać.
 
     - OPTYMALIZACJA !! Żeby bot zużywał mniej CPU !
 
-    - dodać stronę że sukces zakupu !
-
     - dodać zapisyanie ustawień tasków jako presety - żeby user mógł tworzyć własne
-
-    - Zrobić graf który będzie rysował pozycję sell i buy itp na jakimś wykresie
 
     - napisać skrypt do stworzenia bardzo dużej ilości userów z maksymalną ilością tasków ( 30 ) - i niech taski mają ustawienia
     puki co nie możliwe do zralizowania - np btc entry prise 130 000
