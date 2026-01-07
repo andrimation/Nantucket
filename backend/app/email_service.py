@@ -42,8 +42,11 @@ Nantucket Team
         start_tls=True,
         timeout=10
     )
-
-    await smtp.connect()
-    await smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
-    await smtp.send_message(message)
+    try:
+        await smtp.connect()
+        await smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
+        await smtp.send_message(message)
+    except Exception as e:
+        print("smtp exception  ",e)
+    
     await smtp.quit()
