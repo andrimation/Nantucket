@@ -151,9 +151,11 @@ async def login(
 
 @app.get("/activate")
 async def activate_account(token: str, db: AsyncSession = Depends(get_db)):
-    user = await db.scalar(
+    result = await db.execute(
         select(User).where(User.activation_token == token)
     )
+    user = result.scalar_one_or_none()
+    
     print(f"Activating user !  {user.username}")
     if not user:
         raise HTTPException(400, "Invalid token")

@@ -12,7 +12,7 @@ FRONTEND_URL = "https://nantucket.com.pl"
 
 
 async def send_activation_email(email: str, token: str):
-    activation_link = f"{FRONTEND_URL}/activate?token={token}"
+    activation_link = f"{FRONTEND_URL}/api/activate?token={token}"
     login_link = f"{FRONTEND_URL}"
 
     message = EmailMessage()
