@@ -1,9 +1,10 @@
 import asyncio
+from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Dict
 from .database import Base, engine, get_db
 from .models import User, UserPrint, RegisterRequest, CreateTaskReq, Task, BinanceApiKeys, TaskResponse, UserResponseWithAPI, TaskListResponse, TaskResponseLight, TaskUpdateRemoveRequest,UserIdRequest
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func,select
 from fastapi import Depends,status,FastAPI, HTTPException, Header,Request, APIRouter
 import httpx
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
@@ -13,7 +14,8 @@ from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from .APIKeysFunctions import check_if_binance_api_key_correct,decrypt
 import stripe
-
+from email_service import send_activation_email
+from datetime import datetime, UTC
 
 from .database_functions import (create_user,
                                  get_user_by_id,
@@ -33,7 +35,8 @@ from .database_functions import (create_user,
                                  remove_task_from_db,
                                  get_tasks_for_active_users,
                                  delete_user_tasks_in_db,
-                                 delete_user_in_db
+                                 delete_user_in_db,
+                                 create_new_user_activation_token
                                  )
 
 from .auth_functions import create_token,decode_token
@@ -115,6 +118,8 @@ async def register(req: RegisterRequest, db: Session = Depends(get_db)):
 
     user = create_user(db,username,password,email,phone)
 
+    await send_activation_email(user.email, user.activation_token)
+
     return { "status": "registered" }
 
 @app.post("/login")
@@ -132,8 +137,32 @@ async def login(
     if not verify_password(password, user.password_hash):
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
+    if not user.is_active:
+        create_new_user_activation_token(user)
+        raise HTTPException(status_code=400, detail="Your account is not activated! We send you new activation link. Please check your email and click latest activation link.")
+
     token = create_token(user.id)
     return {"access_token": token, "token_type": "bearer"}
+
+@app.get("/activate")
+async def activate_account(token: str, db: AsyncSession = Depends(get_db)):
+    user = await db.scalar(
+        select(User).where(User.activation_token == token)
+    )
+
+    if not user:
+        raise HTTPException(400, "Invalid token")
+
+    if user.activation_token_expires < datetime.now(UTC):
+        create_new_user_activation_token(user)
+        raise HTTPException(400, "Activation link expired. New activation link send. Please check your email")
+
+    user.is_active = True
+    user.activation_token = None
+    user.activation_token_expires = None
+
+    await db.commit()
+    return {"activated": True}
 
 @app.get("/get_current_user_subscription_status")
 async def get_current_user_subscription_status(user: User = Depends(get_current_user)):

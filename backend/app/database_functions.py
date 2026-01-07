@@ -27,6 +27,13 @@ def create_user(db: Session, username: str, password: str, email: str, phone: st
     db.refresh(user)
     return user
 
+def create_new_user_activation_token(db: Session,user: User):
+    user.is_active = False
+    user.activation_token = secrets.token_urlsafe(32)
+    user.activation_token_expires = (datetime.now(UTC) + timedelta(hours=ACTIVATION_TOKEN_TTL_HOURS))
+    db.commit()
+    db.refresh(user)
+
 def delete_user_in_db(db: Session,user: User):
     db.delete(user)
     db.commit()

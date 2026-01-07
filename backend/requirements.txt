@@ -1,4 +1,5 @@
 fastapi
+aiosmtplib
 uvicorn[standard]
 python-jose[cryptography]
 passlib
@@ -9,7 +10,9 @@ httpx
 sqlalchemy
 psycopg2
 pydantic
+pydantic[email]
 alembic
 stripe
 redis
 requests
+python-dotenv

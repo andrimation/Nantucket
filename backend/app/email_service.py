@@ -1,0 +1,50 @@
+from email.message import EmailMessage
+from aiosmtplib import SMTP
+from settings import settings
+import os
+
+SMTP_HOST = "smtp.home.pl"
+SMTP_PORT = 587
+SMTP_USERNAME = "info@nantucket.com.pl"
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
+SMTP_FROM = "Nantucket <info@nantucket.com.pl>"
+FRONTEND_URL = "https://nantucket.com.pl"
+
+async def send_activation_email(email: str, token: str):
+    activation_link = f"{settings.FRONTEND_URL}/activate?token={token}"
+    login_link = f"{settings.FRONTEND_URL}/login"
+
+    message = EmailMessage()
+    message["From"] = settings.SMTP_FROM
+    message["To"] = email
+    message["Subject"] = "Activate your Nantucket account"
+
+    message.set_content(f"""
+Hello,
+
+Thank you for creating an account on Nantucket.
+
+To activate your account, please click the link below:
+{activation_link}
+
+After activation, you will be able to log in here:
+{login_link}
+
+This activation link is valid for a limited time.
+If you did not create an account on Nantucket, please ignore this email.
+
+Best regards,
+Nantucket Team
+""")
+
+    smtp = SMTP(
+        hostname=settings.SMTP_HOST,
+        port=settings.SMTP_PORT,
+        start_tls=True,
+        timeout=10
+    )
+
+    await smtp.connect()
+    await smtp.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+    await smtp.send_message(message)
+    await smtp.quit()
