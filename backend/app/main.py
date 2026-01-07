@@ -138,7 +138,7 @@ async def login(
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
     if not user.is_active:
-        create_new_user_activation_token(user)
+        create_new_user_activation_token(db,user)
         raise HTTPException(status_code=400, detail="Your account is not activated! We send you new activation link. Please check your email and click latest activation link.")
 
     token = create_token(user.id)
@@ -154,7 +154,7 @@ async def activate_account(token: str, db: AsyncSession = Depends(get_db)):
         raise HTTPException(400, "Invalid token")
 
     if user.activation_token_expires < datetime.now(UTC):
-        create_new_user_activation_token(user)
+        create_new_user_activation_token(db,user)
         raise HTTPException(400, "Activation link expired. New activation link send. Please check your email")
 
     user.is_active = True
