@@ -6,6 +6,16 @@ from pydantic import BaseModel
 from decimal import Decimal
 from pydantic import BaseModel
 from typing import List, Optional
+from datetime import datetime
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    Boolean,
+    DateTime,
+    Index
+)
+
 
 from .database import Base
 
@@ -18,6 +28,17 @@ class User(Base):
     phone = Column(String, unique=True, index=True, nullable=True)
     password_hash = Column(String, nullable=False)
     is_active = Column(Boolean, nullable=False,default=False,server_default=expression.false())
+
+    # 🔑 AKTYWACJA KONTA
+    activation_token = Column(String, nullable=True)
+    activation_token_expires = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index(
+            "ix_users_activation_token",
+            "activation_token"
+        ),
+    )
 
     APIKeyPublic = Column(String, unique=False,index=False,nullable=True)
     APIKeyPrivate = Column(String, unique=False,index=False,nullable=True)

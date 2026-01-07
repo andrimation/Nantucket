@@ -80,6 +80,12 @@ W TRAKCIE :
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
+
+        - czasem z jakiegoś powodu task który był edytowany, zmienia się na sell,albo buy - coś jest tu nie tak
+          - to się dzieje po restarcie dockera ! - jakby jakieś dane z taska po zamianie nie były zapisywane do bazy,
+            tylko żyły sobie w bocie.
+
+
         - dodać możliwość zmiany hasła
         - dodać odzyskiwanie hasła
         - ukryć ID taska
@@ -98,7 +104,6 @@ W TRAKCIE :
         - dodać stronę stats
 
         - zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
-
 
 
     użyć networks pomiędzy kontenerami
