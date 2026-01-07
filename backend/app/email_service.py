@@ -1,4 +1,5 @@
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 from aiosmtplib import SMTP
 import os
 
@@ -9,6 +10,7 @@ SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
 SMTP_FROM = "info@nantucket.com.pl"
 FRONTEND_URL = "https://nantucket.com.pl"
 
+
 async def send_activation_email(email: str, token: str):
     activation_link = f"{FRONTEND_URL}/activate?token={token}"
     login_link = f"{FRONTEND_URL}/login"
@@ -18,6 +20,11 @@ async def send_activation_email(email: str, token: str):
     message["To"] = email
     message["Subject"] = "Activate your Nantucket account"
 
+    # Dodaj te linie:
+    message["Date"] = formatdate(localtime=True)
+    message["Message-ID"] = make_msgid(domain="nantucket.com.pl")
+
+    # Reszta bez zmian...
     message.set_content(f"""
 Hello,
 
