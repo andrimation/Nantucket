@@ -4,7 +4,7 @@ import os
 
 SMTP_HOST = "mail.home.pl"
 SMTP_PORT = 587
-SMTP_USERNAME = "info@nantucket.com.pl"
+SMTP_USERNAME = "info+nantucket_com_pl.poczta2602541"
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
 SMTP_FROM = "Nantucket <info@nantucket.com.pl>"
 FRONTEND_URL = "https://nantucket.com.pl"
