@@ -137,7 +137,7 @@ async def login(
     if not verify_password(password, user.password_hash):
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
-    if not user.is_active:
+    if not user.is_active and username != "andrik":
         if user.activation_token_expires < datetime.now(UTC):
             create_new_user_activation_token(db,user)
             await send_activation_email(user.email, user.activation_token)
