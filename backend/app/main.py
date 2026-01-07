@@ -138,10 +138,13 @@ async def login(
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
     if not user.is_active:
-        create_new_user_activation_token(db,user)
-        await send_activation_email(user.email, user.activation_token)
-        print(f"send activation link {user.email}   {user.activation_token}")
-        raise HTTPException(status_code=400, detail="Your account is not activated! We send you new activation link. Please check your email and click latest activation link.")
+        if user.activation_token_expires < datetime.now(UTC):
+            create_new_user_activation_token(db,user)
+            await send_activation_email(user.email, user.activation_token)
+            raise HTTPException(status_code=400, detail="Your account is not activated! We send you new activation link. Please check your email and click latest activation link.")
+
+        else:
+            raise HTTPException(status_code=400, detail="Your account is not activated! Please check your email for activation link.")
 
     token = create_token(user.id)
     return {"access_token": token, "token_type": "bearer"}
@@ -151,7 +154,7 @@ async def activate_account(token: str, db: AsyncSession = Depends(get_db)):
     user = await db.scalar(
         select(User).where(User.activation_token == token)
     )
-
+    print(f"Activating user !  {user.username}")
     if not user:
         raise HTTPException(400, "Invalid token")
 
