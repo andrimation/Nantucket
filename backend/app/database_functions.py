@@ -5,6 +5,10 @@ from .models import User,UserPrint,RegisterRequest,CreateTaskReq,Task,BinanceApi
 from .auth_functions import hash_password,verify_password,create_token,decode_token,oauth2_scheme
 from .APIKeysFunctions import encrypt
 from .APIKeysFunctions import decrypt
+import secrets
+from datetime import datetime, timedelta,UTC
+
+ACTIVATION_TOKEN_TTL_HOURS = 24
 
 ################ USERS ###################
 def create_user(db: Session, username: str, password: str, email: str, phone: str):
@@ -13,7 +17,10 @@ def create_user(db: Session, username: str, password: str, email: str, phone: st
         username=username,
         password_hash=hashed,
         email=email,
-        phone=phone
+        phone=phone,
+        is_active = False,
+        activation_token = secrets.token_urlsafe(32),
+        activation_token_expires = (datetime.now(UTC) + timedelta(hours=ACTIVATION_TOKEN_TTL_HOURS))
     )
     db.add(user)
     db.commit()
