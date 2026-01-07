@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from .APIKeysFunctions import check_if_binance_api_key_correct,decrypt
 import stripe
-from email_service import send_activation_email
+from .email_service import send_activation_email
 from datetime import datetime, UTC
 
 from .database_functions import (create_user,
