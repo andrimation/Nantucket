@@ -1,6 +1,5 @@
 from email.message import EmailMessage
 from aiosmtplib import SMTP
-from settings import settings
 import os
 
 SMTP_HOST = "smtp.home.pl"
@@ -11,11 +10,11 @@ SMTP_FROM = "Nantucket <info@nantucket.com.pl>"
 FRONTEND_URL = "https://nantucket.com.pl"
 
 async def send_activation_email(email: str, token: str):
-    activation_link = f"{settings.FRONTEND_URL}/activate?token={token}"
-    login_link = f"{settings.FRONTEND_URL}/login"
+    activation_link = f"{FRONTEND_URL}/activate?token={token}"
+    login_link = f"{FRONTEND_URL}/login"
 
     message = EmailMessage()
-    message["From"] = settings.SMTP_FROM
+    message["From"] = SMTP_FROM
     message["To"] = email
     message["Subject"] = "Activate your Nantucket account"
 
@@ -38,13 +37,13 @@ Nantucket Team
 """)
 
     smtp = SMTP(
-        hostname=settings.SMTP_HOST,
-        port=settings.SMTP_PORT,
+        hostname=SMTP_HOST,
+        port=SMTP_PORT,
         start_tls=True,
         timeout=10
     )
 
     await smtp.connect()
-    await smtp.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+    await smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
     await smtp.send_message(message)
     await smtp.quit()
