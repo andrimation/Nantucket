@@ -2,7 +2,7 @@ from email.message import EmailMessage
 from aiosmtplib import SMTP
 import os
 
-SMTP_HOST = "smtp.home.pl"
+SMTP_HOST = "mail.home.pl"
 SMTP_PORT = 587
 SMTP_USERNAME = "info@nantucket.com.pl"
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
