@@ -151,10 +151,9 @@ async def login(
 
 @app.get("/activate")
 async def activate_account(token: str, db: Session = Depends(get_db)):
-    result = db.execute(select(User).where(User.activation_token == token))
-    user = result.scalar_one_or_none()
+    print("token: ",token)
+    user = db.query(User).filter(User.activation_token == token).first()
 
-    print(f"Activating user !  {user.username}")
     if not user:
         raise HTTPException(400, "Invalid token")
 
@@ -162,6 +161,8 @@ async def activate_account(token: str, db: Session = Depends(get_db)):
         create_new_user_activation_token(db,user)
         await send_activation_email(user.email, user.activation_token)
         raise HTTPException(400, "Activation link expired. New activation link send. Please check your email")
+
+    print(f"Activating user !  {user.username}")
 
     user.is_active = True
     user.activation_token = None
