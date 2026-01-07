@@ -44,9 +44,14 @@ Nantucket Team
     )
     try:
         await smtp.connect()
-        await smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
-        await smtp.send_message(message)
+        print("SMTP: connected")
+
+        await smtp.login(SMTP_USERNAME,SMTP_PASSWORD)
+        print("SMTP: logged in")
+
+        response = await smtp.send_message(message)
+        print("SMTP: send_message response:", response)
     except Exception as e:
         print("smtp exception  ",e)
-    
+
     await smtp.quit()
