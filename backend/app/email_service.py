@@ -6,7 +6,7 @@ SMTP_HOST = "poczta2602541.home.pl"
 SMTP_PORT = 587
 SMTP_USERNAME = "info@nantucket.com.pl"
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
-SMTP_FROM = "Nantucket <info@nantucket.com.pl>"
+SMTP_FROM = "info@nantucket.com.pl"
 FRONTEND_URL = "https://nantucket.com.pl"
 
 async def send_activation_email(email: str, token: str):
