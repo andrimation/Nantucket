@@ -150,7 +150,7 @@ async def login(
     return {"access_token": token, "token_type": "bearer"}
 
 @app.get("/activate")
-def activate_account(token: str, db: Session = Depends(get_db)):
+async def activate_account(token: str, db: Session = Depends(get_db)):
     result = db.execute(select(User).where(User.activation_token == token))
     user = result.scalar_one_or_none()
 
@@ -167,7 +167,7 @@ def activate_account(token: str, db: Session = Depends(get_db)):
     user.activation_token = None
     user.activation_token_expires = None
 
-    await db.commit()
+    db.commit()
     return {"activated": True}
 
 @app.get("/get_current_user_subscription_status")
