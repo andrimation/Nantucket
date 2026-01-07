@@ -140,6 +140,7 @@ async def login(
     if not user.is_active:
         create_new_user_activation_token(db,user)
         await send_activation_email(user.email, user.activation_token)
+        print(f"send activation link {user.email}   {user.activation_token}")
         raise HTTPException(status_code=400, detail="Your account is not activated! We send you new activation link. Please check your email and click latest activation link.")
 
     token = create_token(user.id)
