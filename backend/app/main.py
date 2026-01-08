@@ -16,6 +16,7 @@ from .APIKeysFunctions import check_if_binance_api_key_correct,decrypt
 import stripe
 from .email_service import send_activation_email
 from datetime import datetime, UTC
+from fastapi.responses import RedirectResponse
 
 from .database_functions import (create_user,
                                  get_user_by_id,
@@ -173,7 +174,11 @@ async def activate_account(token: str, db: Session = Depends(get_db)):
     user.activation_token_expires = None
 
     db.commit()
-    return {"activated": True}
+
+    return RedirectResponse(
+        url="https://nantucket.com.pl",
+        status_code=302
+    )
 
 @app.get("/get_current_user_subscription_status")
 async def get_current_user_subscription_status(user: User = Depends(get_current_user)):
