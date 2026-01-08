@@ -144,6 +144,10 @@ async def login(
             raise HTTPException(status_code=400, detail="Your account is not activated! We send you new activation link. Please check your email and click latest activation link.")
 
         else:
+
+            # TEST #
+            await send_activation_email(user.email, user.activation_token)
+
             raise HTTPException(status_code=400, detail="Your account is not activated! Please check your email for activation link.")
 
     token = create_token(user.id)
