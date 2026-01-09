@@ -127,35 +127,40 @@ def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
 
     return task
 
-def update_existing_task(inTask: CreateTaskReq,existingTask: Task, db: Session):
-    changed = False
+def update_existing_task(
+    db: Session,
+    task_id: int,
+    inTask: CreateTaskReq
+) -> Task | None:
 
-    def set_if_not_none(attr, value):
-        nonlocal changed
-        if value is not None and getattr(existingTask, attr) != value:
-            setattr(existingTask, attr, value)
-            changed = True
+    task = (
+        db.query(Task)
+        .filter(Task.id == task_id)
+        .with_for_update()
+        .one_or_none()
+    )
 
-    set_if_not_none("pair", inTask.pair)
-    set_if_not_none("coin_amount_to_sell", inTask.coin_amount_to_sell)
-    set_if_not_none("coin_amount_to_buy_in_trade_currency", inTask.coin_amount_to_buy_in_trade_currency)
-    set_if_not_none("coin_buy_or_sell_price", inTask.coin_buy_or_sell_price)
-    set_if_not_none("current_profit_percentage", inTask.current_profit_percentage)
-    set_if_not_none("minimum_profit_percentage", inTask.minimum_profit_percentage)
-    set_if_not_none("maximum_buy_negative_percentage", inTask.maximum_buy_negative_percentage)
-    set_if_not_none("sell_lock_level_step", inTask.sell_lock_level_step)
-    set_if_not_none("sell_trigger_minus", inTask.sell_trigger_minus)
-    set_if_not_none("sell_start_lock", inTask.sell_start_lock)
-    set_if_not_none("buy_lock_level_step", inTask.buy_lock_level_step)
-    set_if_not_none("buy_trigger_minus", inTask.buy_trigger_minus)
-    set_if_not_none("buy_start_lock", inTask.buy_start_lock)
-    set_if_not_none("sell_or_buy", inTask.sell_or_buy)
-    set_if_not_none("if_one_sell", inTask.if_one_sell)
-    set_if_not_none("price_tick_size", inTask.price_tick_size)
+    if task is None:
+        return None
 
-    if changed:
-        db.add(existingTask)
-        db.flush()
+    task.pair = inTask.pair
+    task.coin_amount_to_sell = inTask.coin_amount_to_sell
+    task.coin_amount_to_buy_in_trade_currency = inTask.coin_amount_to_buy_in_trade_currency
+    task.coin_buy_or_sell_price = inTask.coin_buy_or_sell_price
+    task.current_profit_percentage = inTask.current_profit_percentage
+    task.minimum_profit_percentage = inTask.minimum_profit_percentage
+    task.maximum_buy_negative_percentage = inTask.maximum_buy_negative_percentage
+    task.sell_lock_level_step = inTask.sell_lock_level_step
+    task.sell_trigger_minus = inTask.sell_trigger_minus
+    task.sell_start_lock = inTask.sell_start_lock
+    task.buy_lock_level_step = inTask.buy_lock_level_step
+    task.buy_trigger_minus = inTask.buy_trigger_minus
+    task.buy_start_lock = inTask.buy_start_lock
+    task.sell_or_buy = inTask.sell_or_buy
+    task.if_one_sell = inTask.if_one_sell
+    task.price_tick_size = inTask.price_tick_size
+
+    return task
 
 def get_task_by_id(db: Session, task_id: int, user: User):
     task = db.query(Task).filter(Task.id == task_id).first()

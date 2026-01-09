@@ -53,13 +53,13 @@ class NantucketBot:
             queueTask = {"update":[],"remove":[]}
             if self.tasks_to_remove:
                 tasksToRemoveSnapshot = self.tasks_to_remove.copy()
-                self.tasks_to_remove.clear()
                 queueTask["remove"] = list(tasksToRemoveSnapshot)
+                self.tasks_to_remove.clear()
 
             if self.tasks_to_update:
                 tasksToUpdateSnapshot = self.tasks_to_update.copy()
-                self.tasks_to_update.clear()
                 queueTask["update"] = list(tasksToUpdateSnapshot)
+                self.tasks_to_update.clear()
 
             if queueTask["update"] or queueTask["remove"]:
                 await self.put_queue_task(queueTask)
