@@ -142,14 +142,10 @@ async def login(
         if user.activation_token_expires < datetime.now(UTC):
             create_new_user_activation_token(db,user)
             await send_activation_email(user.email, user.activation_token)
-            raise HTTPException(status_code=400, detail="Your account is not activated! We send you new activation link. Please check your email and click latest activation link.")
+            raise HTTPException(status_code=400, detail="Your account is not activated and your activation link has expired! We send you new activation link. Please check your email and click latest activation link.")
 
         else:
-
-            # TEST #
-            await send_activation_email(user.email, user.activation_token)
-
-            raise HTTPException(status_code=400, detail="Your account is not activated! Please check your email for activation link.")
+            raise HTTPException(status_code=400, detail="Your account is not activated! Please check your email for activation link. If you haven’t received it, please contact us — we’ll respond shortly.")
 
     token = create_token(user.id)
     return {"access_token": token, "token_type": "bearer"}
