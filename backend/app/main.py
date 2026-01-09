@@ -409,7 +409,6 @@ async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db, user = None):
             db.commit()
 
         #### Create Tasks ####
-        print("TASKS TO CREATE: ",tasksToCreate)
         if user is not None:
             if Check_if_add_task_possible(db,user):
                 if tasksToCreate:
@@ -418,7 +417,6 @@ async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db, user = None):
                         tasksToCreateInBot.append(TaskResponse.model_validate(task).model_dump(mode="json"))
 
         #### UPDATE TASKS ####
-        print("TASKS TO UPDATE: ",tasksToUpdate)
         for task in tasksToUpdate:
             taskInDb = get_task_by_id_only(db, task.id)
             if taskInDb:
