@@ -179,7 +179,9 @@ class BotsManager:
     async def request_update_tasks_in_db(self,tasksToUpdate):
         try:
             # print("tasksToUpdate",tasksToUpdate)
+            print("tasksToUpdate:  ", tasksToUpdate)
             taskPayloadsList = self.build_task_list(tasksToUpdate.get("update", []))
+            print("task payload list:  ",taskPayloadsList)
             payload = {
                 "update": [task.model_dump(mode="json") for task in taskPayloadsList],
                 "remove": [task.id for task in tasksToUpdate["remove"]],

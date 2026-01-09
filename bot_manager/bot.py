@@ -62,6 +62,7 @@ class NantucketBot:
                 self.tasks_to_update.clear()
 
             if queueTask["update"] or queueTask["remove"]:
+                print("queue task:  ",queueTask)
                 await self.put_queue_task(queueTask)
 
             await asyncio.sleep(1)
@@ -146,29 +147,38 @@ class NantucketBot:
             if stopLossTask.triggerBuyOrSell == True:
                 if stopLossTask.sell_or_buy == "SELL":
                     qty_str = self.format_quantity_for_symbol(stopLossTask.pair,stopLossTask.coin_amount_to_sell)
-                    result = await self.place_sell_market_order(stopLossTask.pair, qty_str)
+                    # result = await self.place_sell_market_order(stopLossTask.pair, qty_str)
+
+                    # DEBUG
+                    result = [True]
                     if result is not None:
                         if result[0] == True:
                             # self.log_sell_order(result[1], stopLossTask)
                             response = result[1]
                             sellPrice = float(response["fills"][0]["price"])
-                            if not stopLossTask.if_one_sell:
-                                quote_received = float(response["cummulativeQuoteQty"])
 
-                                fee_in_quote = sum(
-                                    float(f["commission"])
-                                    for f in response["fills"]
-                                    if f["commissionAsset"] == "USDC" or f["commissionAsset"] == "USDT"
-                                )
+                            #DEBUG
+                            stopLossTask.ChangeTaskToBuy(99555, 1111)
+                            self.tasks_to_update.add(stopLossTask)
+                            print("SELL EXECUTE STOP LOSS TAKS: tasks_to_update - after add: ",self.tasks_to_update)
 
-                                real_quote = quote_received - fee_in_quote
-
-                                stopLossTask.ChangeTaskToBuy(sellPrice, real_quote)
-                                self.tasks_to_update.add(stopLossTask)
-
-                            else:
-                                stopLossTask.stop_task = True
-                                self.tasks_to_remove.add(stopLossTask)
+                            # if not stopLossTask.if_one_sell:
+                            #     quote_received = float(response["cummulativeQuoteQty"])
+                            #
+                            #     fee_in_quote = sum(
+                            #         float(f["commission"])
+                            #         for f in response["fills"]
+                            #         if f["commissionAsset"] == "USDC" or f["commissionAsset"] == "USDT"
+                            #     )
+                            #
+                            #     real_quote = quote_received - fee_in_quote
+                            #
+                            #     stopLossTask.ChangeTaskToBuy(sellPrice, real_quote)
+                            #     self.tasks_to_update.add(stopLossTask)
+                            #
+                            # else:
+                            #     stopLossTask.stop_task = True
+                            #     self.tasks_to_remove.add(stopLossTask)
                         else:
                             stopLossTask.triggerBuyOrSell = False
                     else:
@@ -186,29 +196,36 @@ class NantucketBot:
                             buy_amount_minus_fee = stopLossTask.coin_amount_to_buy_in_trade_currency - (stopLossTask.coin_amount_to_buy_in_trade_currency * 0.0015)
                             result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,buy_amount_minus_fee)
 
+                        result = [True]
+
                         if result is not None:
                             if result[0] == True:
-                                response = result[1]
-                                buyPrice = float(response["fills"][0]["price"])
 
-                                executed_qty = float(response["executedQty"])
-                                net_qty = executed_qty
-
-                                Coin = ""
-                                if stopLossTask.pair.count("USDC") != 0:
-                                    Coin = "USDC"
-                                elif stopLossTask.pair.count("USDT") != 0:
-                                    Coin = "USDT"
-                                base_asset = stopLossTask.pair.replace(Coin, "")
-
-                                for fill in response["fills"]:
-                                    asset = fill["commissionAsset"]
-                                    fee_amount = float(fill["commission"])
-                                    if asset == base_asset:  # np. BTC
-                                        net_qty -= fee_amount
-
-                                stopLossTask.ChangeTaskToSell(buyPrice, net_qty)
+                                stopLossTask.ChangeTaskToSell(55777, 5555)
                                 self.tasks_to_update.add(stopLossTask)
+                                print("BUY EXECUTE STOP LOSS TAKS: tasks_to_update - after add: ",self.tasks_to_update)
+
+                                # response = result[1]
+                                # buyPrice = float(response["fills"][0]["price"])
+                                #
+                                # executed_qty = float(response["executedQty"])
+                                # net_qty = executed_qty
+                                #
+                                # Coin = ""
+                                # if stopLossTask.pair.count("USDC") != 0:
+                                #     Coin = "USDC"
+                                # elif stopLossTask.pair.count("USDT") != 0:
+                                #     Coin = "USDT"
+                                # base_asset = stopLossTask.pair.replace(Coin, "")
+                                #
+                                # for fill in response["fills"]:
+                                #     asset = fill["commissionAsset"]
+                                #     fee_amount = float(fill["commission"])
+                                #     if asset == base_asset:  # np. BTC
+                                #         net_qty -= fee_amount
+                                #
+                                # stopLossTask.ChangeTaskToSell(buyPrice, net_qty)
+                                # self.tasks_to_update.add(stopLossTask)
                             else:
                                 stopLossTask.triggerBuyOrSell = False
 
