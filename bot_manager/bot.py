@@ -147,21 +147,26 @@ class NantucketBot:
             if stopLossTask.triggerBuyOrSell == True:
                 if stopLossTask.sell_or_buy == "SELL":
                     qty_str = self.format_quantity_for_symbol(stopLossTask.pair,stopLossTask.coin_amount_to_sell)
+                    #DEBUG
                     # result = await self.place_sell_market_order(stopLossTask.pair, qty_str)
 
                     # DEBUG
                     result = [True]
+
+
                     if result is not None:
                         if result[0] == True:
                             # self.log_sell_order(result[1], stopLossTask)
-                            response = result[1]
-                            sellPrice = float(response["fills"][0]["price"])
+                            #DEBUG
+                            # response = result[1]
+                            # sellPrice = float(response["fills"][0]["price"])
 
                             #DEBUG
                             stopLossTask.ChangeTaskToBuy(99555, 1111)
                             self.tasks_to_update.add(stopLossTask)
                             print("SELL EXECUTE STOP LOSS TAKS: tasks_to_update - after add: ",self.tasks_to_update)
 
+                            #DEBUG
                             # if not stopLossTask.if_one_sell:
                             #     quote_received = float(response["cummulativeQuoteQty"])
                             #
@@ -187,15 +192,17 @@ class NantucketBot:
                 elif stopLossTask.sell_or_buy == "BUY":
                     # Dwie próby zakupu
                     try:
+                        #DEBUG
                         # 1 Próba zakupu
-                        try:
-                            result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,stopLossTask.coin_amount_to_buy_in_trade_currency)
+                        # try:
+                        #     result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,stopLossTask.coin_amount_to_buy_in_trade_currency)
+                        #
+                        # except Exception as e:
+                        # # 2 Próba zakupu z odjęciem fee - jeśli jest ten rzadki przypadek ze pobiera fee w USDC przy zakupie
+                        #     buy_amount_minus_fee = stopLossTask.coin_amount_to_buy_in_trade_currency - (stopLossTask.coin_amount_to_buy_in_trade_currency * 0.0015)
+                        #     result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,buy_amount_minus_fee)
 
-                        except Exception as e:
-                        # 2 Próba zakupu z odjęciem fee - jeśli jest ten rzadki przypadek ze pobiera fee w USDC przy zakupie
-                            buy_amount_minus_fee = stopLossTask.coin_amount_to_buy_in_trade_currency - (stopLossTask.coin_amount_to_buy_in_trade_currency * 0.0015)
-                            result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,buy_amount_minus_fee)
-
+                        #DEBUG
                         result = [True]
 
                         if result is not None:
