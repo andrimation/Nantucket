@@ -76,6 +76,8 @@ W TRAKCIE :
 
     - dodać wysyłanie maila z linkiem aktywacyjnym
         - najpierw dodać do modelu użytkownika pole bool = is_active
+        - teraz dodaję activated page
+
 
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
@@ -84,7 +86,6 @@ W TRAKCIE :
         - czasem z jakiegoś powodu task który był edytowany, zmienia się na sell,albo buy - coś jest tu nie tak
           - to się dzieje po restarcie dockera ! - jakby jakieś dane z taska po zamianie nie były zapisywane do bazy,
             tylko żyły sobie w bocie.
-
 
         - dodać możliwość zmiany hasła
         - dodać odzyskiwanie hasła
@@ -144,6 +145,9 @@ W TRAKCIE :
     a nie zajmować kupę miejsca w każdym window
 
     - dodać info jeśli minimum profit - max buy jest za mały żeby trailing na start levelu się wykonał
+
+    - dodać w stats page informację o tym które ustawienia bota i jakiej monety przyniosły największe zyski procentowe i $
+      a które największe straty
 
     - dodać logi tasków - wszystkich operacji na taksku - utworzenia, zmiany, sprzedaży, kupna i errorów.
 

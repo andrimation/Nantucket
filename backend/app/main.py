@@ -176,7 +176,7 @@ async def activate_account(token: str, db: Session = Depends(get_db)):
     db.commit()
 
     return RedirectResponse(
-        url="https://nantucket.com.pl",
+        url="https://nantucket.com.pl/activated",
         status_code=302
     )
 
