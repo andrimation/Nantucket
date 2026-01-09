@@ -415,6 +415,7 @@ async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db, user = None):
                     tasksToCreateInBot.append(TaskResponse.model_validate(task).model_dump(mode="json"))
 
         #### UPDATE TASKS ####
+        print("TASKS TO UPDATE: ",tasksToUpdate)
         for task in tasksToUpdate:
             taskInDb = get_task_by_id_only(db, task.id)
             if taskInDb:
