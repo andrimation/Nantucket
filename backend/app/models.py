@@ -136,6 +136,9 @@ class CreateTaskReq(BaseModel):
     if_one_sell: bool
     price_tick_size: Decimal
 
+    class Config:
+        from_attributes = True
+
 class TaskResponse(CreateTaskReq):
     id: int
     owner_id: int
@@ -148,8 +151,8 @@ class TaskListResponse(BaseModel):
     tasks: list[TaskResponse]
 
 class TaskUpdateRemoveRequest(BaseModel):
-    create: Optional[List[CreateTaskReq]] = []
-    update: Optional[List[Task]] = []
+    create: Optional[List[TaskResponse]] = []
+    update: Optional[List[TaskResponse]] = []
     execute: Optional[List[int]] = []
     remove: Optional[List[int]] = []
 

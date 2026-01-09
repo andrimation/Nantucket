@@ -408,6 +408,7 @@ async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db, user = None):
             db.commit()
 
         #### Create Tasks ####
+        print("TASKS TO CREATE: ",tasksToCreate)
         if Check_if_add_task_possible(db,user):
             if tasksToCreate and user is not None:
                 for task_to_create in tasksToCreate:
