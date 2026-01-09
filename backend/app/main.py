@@ -410,11 +410,12 @@ async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db, user = None):
 
         #### Create Tasks ####
         print("TASKS TO CREATE: ",tasksToCreate)
-        if Check_if_add_task_possible(db,user):
-            if tasksToCreate and user is not None:
-                for task_to_create in tasksToCreate:
-                    task = create_task_in_db(task_to_create, db, user)
-                    tasksToCreateInBot.append(TaskResponse.model_validate(task).model_dump(mode="json"))
+        if user is not None:
+            if Check_if_add_task_possible(db,user):
+                if tasksToCreate:
+                    for task_to_create in tasksToCreate:
+                        task = create_task_in_db(task_to_create, db, user)
+                        tasksToCreateInBot.append(TaskResponse.model_validate(task).model_dump(mode="json"))
 
         #### UPDATE TASKS ####
         print("TASKS TO UPDATE: ",tasksToUpdate)
