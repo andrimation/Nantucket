@@ -385,6 +385,7 @@ async def update_tasks_in_db_from_bot_manager(inTasks: TaskUpdateRemoveRequest, 
     await update_tasks_in_db(inTasks, db, user)
 
 async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db, user = None):
+    print("in tasks: ", inTasks)
     try:
         tasksToCreate = inTasks.create
         tasksToRemove = inTasks.remove
