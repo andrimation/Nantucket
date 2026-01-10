@@ -32,12 +32,13 @@ class User(Base):
     # 🔑 AKTYWACJA KONTA
     activation_token = Column(String, nullable=True)
     activation_token_expires = Column(DateTime(timezone=True), nullable=True)
+    forgot_password_token = Column(String, nullable=True)
+    forgot_password_token_expires = Column(DateTime(timezone=True), nullable=True)
 
+    # Forgot Password
     __table_args__ = (
-        Index(
-            "ix_users_activation_token",
-            "activation_token"
-        ),
+        Index("ix_users_activation_token","activation_token"),
+        Index("ix_users_forgot_password_token","forgot_password_token")
     )
 
     APIKeyPublic = Column(String, unique=False,index=False,nullable=True)
@@ -179,6 +180,13 @@ class UserIdRequest(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     old_password: str
+    new_password: str
+
+class ResetPasswordRequest(BaseModel):
+    user_email: str
+
+class SetResetPasswordRequest(BaseModel):
+    token: str
     new_password: str
 
 

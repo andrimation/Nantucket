@@ -2,7 +2,6 @@ import asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Dict
 from .database import Base, engine, get_db
-from .models import User, UserPrint, RegisterRequest, CreateTaskReq, Task, BinanceApiKeys, TaskResponse, UserResponseWithAPI, TaskListResponse, TaskResponseLight, TaskUpdateRemoveRequest,UserIdRequest,ChangePasswordRequest
 from sqlalchemy.orm import Session
 from sqlalchemy import func,select
 from fastapi import Depends,status,FastAPI, HTTPException, Header,Request, APIRouter
@@ -15,9 +14,27 @@ from fastapi.middleware.cors import CORSMiddleware
 from .APIKeysFunctions import check_if_binance_api_key_correct,decrypt
 from .auth_functions import hash_password,validate_password_strength
 import stripe
-from .email_service import send_activation_email
+from .email_service import send_activation_email,send_reset_password_email
 from datetime import datetime, UTC
 from fastapi.responses import RedirectResponse
+from .auth_functions import create_token,decode_token
+import os
+
+from .models import (User,
+                     UserPrint,
+                     RegisterRequest,
+                     CreateTaskReq,
+                     Task,
+                     BinanceApiKeys,
+                     TaskResponse,
+                     UserResponseWithAPI,
+                     TaskListResponse,
+                     TaskResponseLight,
+                     TaskUpdateRemoveRequest,
+                     UserIdRequest,
+                     ChangePasswordRequest,
+                     ResetPasswordRequest,
+                     SetResetPasswordRequest)
 
 from .database_functions import (create_user,
                                  get_user_by_id,
@@ -39,12 +56,9 @@ from .database_functions import (create_user,
                                  delete_user_tasks_in_db,
                                  delete_user_in_db,
                                  create_new_user_activation_token,
-                                 set_user_new_password
+                                 set_user_new_password,
+                                 create_user_forgot_password_token
                                  )
-
-from .auth_functions import create_token,decode_token
-
-import os
 
 # Sprawdzić o co chodzi z tym "CHANGE_THIS"
 
@@ -105,6 +119,7 @@ def verify_internal_call(x_internal_key: str = Header(None)):
 # LOGIN<USER<AUTH<REGISTER ITP !
 @app.post("/register")
 async def register(req: RegisterRequest, db: Session = Depends(get_db)):
+
     username = req.username
     password = req.password
     email = req.email
@@ -125,11 +140,15 @@ async def register(req: RegisterRequest, db: Session = Depends(get_db)):
             detail="Password must be at least 8 characters long and contain an uppercase letter, a digit, and a special character",
         )
 
-    user = create_user(db,username,password,email,phone)
-
-    await send_activation_email(user.email, user.activation_token)
-
-    return { "status": "registered" }
+    try:
+        user = create_user(db,username,password,email,phone)
+        db.commit()
+        db.refresh(user)
+        await send_activation_email(user.email, user.activation_token)
+        return { "status": "registered" }
+    except:
+        db.rollback()
+        return {"status": "Something went wrong. Please try again later."}
 
 @app.post("/login")
 async def login(
@@ -160,7 +179,6 @@ async def login(
 
 @app.get("/activate")
 async def activate_account(token: str, db: Session = Depends(get_db)):
-    print("token: ",token)
     user = db.query(User).filter(User.activation_token == token).first()
 
     if not user:
@@ -170,8 +188,6 @@ async def activate_account(token: str, db: Session = Depends(get_db)):
         create_new_user_activation_token(db,user)
         await send_activation_email(user.email, user.activation_token)
         raise HTTPException(400, "Activation link expired. New activation link send. Please check your email")
-
-    print(f"Activating user !  {user.username}")
 
     user.is_active = True
     user.activation_token = None
@@ -245,9 +261,55 @@ def set_new_password(req: ChangePasswordRequest,db: Session = Depends(get_db), u
         )
 
     if set_user_new_password(db,user,new_password):
+        db.commit()
+        db.refresh(user)
         return {"status":"New password set."}
     else:
+        db.rollback()
         raise HTTPException(status_code=500, detail="Failed to set new password!")
+
+@app.post("/send_reset_password_link")
+def send_reset_password_link(req: ResetPasswordRequest,db: Session = Depends(get_db)):
+    user_email = req.user_email
+    user = get_user_by_email(db,user_email)
+
+    if user is None:
+        return {"status":"Wrong email"}
+
+    else:
+        if create_user_forgot_password_token(db,user):
+            send_reset_password_email(user.email,user.forgot_password_token)
+            return {"status":"Password reset link sent. Please check the email address you used to register your account."}
+        else:
+            return {"status":"Something went wrong.. Please try again later."}
+
+@app.post("/reset_set_new_password")
+async def reset_set_new_password(req: SetResetPasswordRequest, db: Session = Depends(get_db)):
+    now = datetime.now(UTC)
+
+    user = db.query(User).filter(
+        User.forgot_password_token == req.token
+    ).first()
+
+    if (
+        not user
+        or user.forgot_password_token_expires is None
+        or user.forgot_password_token_expires < now
+    ):
+        raise HTTPException(400, "Invalid or expired reset link")
+
+    if not validate_password_strength(req.new_password):
+        raise HTTPException(400, "Password must be at least 8 characters long and contain an uppercase letter, a digit, and a special character")
+
+    if set_user_new_password(db, user, req.new_password):
+        user.forgot_password_token = None
+        user.forgot_password_token_expires = None
+        db.commit()
+        return {"status": "Password successfully changed"}
+    else:
+        db.rollback()
+        return {"status": "Something went wrong. Please try again later"}
+
 
 ##### BOT #####
 

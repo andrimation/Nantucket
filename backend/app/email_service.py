@@ -11,6 +11,24 @@ SMTP_FROM = "info@nantucket.com.pl"
 FRONTEND_URL = "https://nantucket.com.pl"
 
 
+async def execute_send(message: EmailMessage):
+    smtp = SMTP(
+        hostname=SMTP_HOST,
+        port=SMTP_PORT,
+        start_tls=True,
+        timeout=10
+    )
+    try:
+        await smtp.connect()
+        await smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
+        await smtp.send_message(message)
+
+    except Exception as e:
+        print("smtp exception  ", e)
+
+    await smtp.quit()
+
+
 async def send_activation_email(email: str, token: str):
     activation_link = f"{FRONTEND_URL}/api/activate?token={token}"
     login_link = f"{FRONTEND_URL}"
@@ -43,22 +61,36 @@ Best regards,
 Nantucket Team
 """)
 
-    smtp = SMTP(
-        hostname=SMTP_HOST,
-        port=SMTP_PORT,
-        start_tls=True,
-        timeout=10
-    )
-    try:
-        await smtp.connect()
-        print("SMTP: connected")
+    await execute_send(message)
 
-        await smtp.login(SMTP_USERNAME,SMTP_PASSWORD)
-        print("SMTP: logged in")
+async def send_reset_password_email(email: str, token: str):
+    reset_password_link = f"{FRONTEND_URL}/resetpassword?token={token}"
+    login_link = f"{FRONTEND_URL}"
 
-        response = await smtp.send_message(message)
-        print("SMTP: send_message response:", response)
-    except Exception as e:
-        print("smtp exception  ",e)
+    message = EmailMessage()
+    message["From"] = SMTP_FROM
+    message["To"] = email
+    message["Subject"] = "Reset your Nantucket account password"
 
-    await smtp.quit()
+    # Dodaj te linie:
+    message["Date"] = formatdate(localtime=True)
+    message["Message-ID"] = make_msgid(domain="nantucket.com.pl")
+
+    # Reszta bez zmian...
+    message.set_content(f"""
+Hello,
+
+To reset your account passsword, please click the link below:
+{reset_password_link}
+
+After password reset, you will be able to log in here:
+{login_link}
+
+This activation link is valid for 15 minutes.
+If you did not request a password reset, please check your account.\nIf you suspect that someone is trying to break into your account, please contact us.
+
+Best regards,
+Nantucket Team
+""")
+
+    await execute_send(message)

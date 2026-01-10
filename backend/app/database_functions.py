@@ -9,6 +9,9 @@ import secrets
 from datetime import datetime, timedelta,UTC
 
 ACTIVATION_TOKEN_TTL_HOURS = 24
+FORGOT_PASSWORD_TOKEN_TTL_HOURS = 0.25
+
+## OTRYOWAĆ WSZYSTKO W DB I ZROBIĆ db.rollback() czy jakoś tak w except !!
 
 ################ USERS ###################
 def create_user(db: Session, username: str, password: str, email: str, phone: str):
@@ -23,8 +26,6 @@ def create_user(db: Session, username: str, password: str, email: str, phone: st
         activation_token_expires = (datetime.now(UTC) + timedelta(hours=ACTIVATION_TOKEN_TTL_HOURS))
     )
     db.add(user)
-    db.commit()
-    db.refresh(user)
     return user
 
 def create_new_user_activation_token(db: Session,user: User):
@@ -34,16 +35,24 @@ def create_new_user_activation_token(db: Session,user: User):
     db.commit()
     db.refresh(user)
 
-def set_user_new_password(db: Session, user: User, new_Password: str):
+def create_user_forgot_password_token(db: Session,user: User):
     try:
-        new_hashed = hash_password(new_Password)
-        user.password_hash = new_hashed
-
+        user.forgot_password_token = secrets.token_urlsafe(32)
+        user.forgot_password_token_expires = (datetime.now(UTC) + timedelta(hours=FORGOT_PASSWORD_TOKEN_TTL_HOURS))
         db.commit()
         db.refresh(user)
         return True
     except Exception as e:
         db.rollback()
+        print("EXCEPTION create_user_forgot_password_token ", e)
+        return False
+
+def set_user_new_password(db: Session, user: User, new_Password: str):
+    try:
+        new_hashed = hash_password(new_Password)
+        user.password_hash = new_hashed
+        return True
+    except Exception as e:
         print("EXCEPTION set_user_new_password ",e)
         return False
 
