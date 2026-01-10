@@ -2,6 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
 from passlib.context import CryptContext
+import string
 
 
 SECRET_KEY = "CHANGE_THIS"
@@ -25,3 +26,28 @@ def decode_token(token: str) -> int:
         return int(payload["sub"])
     except:
         raise HTTPException(status_code=401, detail="Invalid token")
+
+
+def validate_password_strength(password: str) -> bool:
+    if len(password) < 8:
+        return False
+
+    has_upper = False
+    has_digit = False
+    has_special = False
+
+    special_chars = set(string.punctuation)
+
+    for ch in password:
+        if ch.isupper():
+            has_upper = True
+        elif ch.isdigit():
+            has_digit = True
+        elif ch in special_chars:
+            has_special = True
+
+        # szybkie wyjście
+        if has_upper and has_digit and has_special:
+            return True
+
+    return False

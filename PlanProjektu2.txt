@@ -69,6 +69,9 @@ info z binance o wszystkich parach +
 - dodać wysyłanie maila z linkiem aktywacyjnym
     - najpierw dodać do modelu użytkownika pole bool = is_active
     - teraz dodaję activated page
+- czasem z jakiegoś powodu task który był edytowany, zmienia się na sell,albo buy - coś jest tu nie tak
+  - to się dzieje po restarcie dockera ! - jakby jakieś dane z taska po zamianie nie były zapisywane do bazy,
+    tylko żyły sobie w bocie.
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -77,22 +80,23 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - czasem z jakiegoś powodu task który był edytowany, zmienia się na sell,albo buy - coś jest tu nie tak
-      - to się dzieje po restarcie dockera ! - jakby jakieś dane z taska po zamianie nie były zapisywane do bazy,
-        tylko żyły sobie w bocie.
+    - dodać możliwość zmiany hasła
+    - dodać okienko powtórz hasło do strony logowania !
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
 
 
-        - dodać możliwość zmiany hasła
+
         - dodać odzyskiwanie hasła
+        - dodać do hasła że np musi mieć 8 liter, jedną wielką, jedną cyfrę i jeden znak specjalny
         - ukryć ID taska
         - dodać stronę że sukces zakupu ! ( przenieść po prostu na stronę settings ? )
         - informacje o licencji i o ryzyku przy zakładaniu konta i przy opłacie subskrypcji !
         - Zrobić graf który będzie rysował pozycję sell i buy itp na jakimś wykresie
         - dodać info czy jakiś task sie wykonał ( jeśli task się nie wykonał, to oznaczamy taska jako failed - task jest
           usuwany z bota i trafia do zakładki failed tasks, gdzie user może sprawdzić jego ustawienia i powód failu )
+          - na początek dajemy po prostu info jeśli task jest failed
         - wszystko na angielski
 
         - Zrobić coś zeby stworzyć 100,200,300,500 1000 userów, każdy po 25 tasków i zobaczyć jak serwer to ciągnie.
@@ -102,7 +106,25 @@ W TRAKCIE :
         - dodać stronę owned coins
         - dodać stronę stats
 
+        - Wszystkie funkcje - włacznie z tymi db wsadzić w try except i robić printa exception - z dodaniem "EXCEPTION na początku"
+          except Exception as e:
+          print("EXCEPTION set_user_new_password ",e)
+        - I jakoś je logować.
+
+        - UWAGA JEŚLI ROBIĘ COŚ W DB I WWALI DO EXCEPTION TO MUSZĘ ZROBIĆ db.rollback()
+        inaczej sesja db jest zatruta !!
+        except Exception as e:
+            db.rollback()
+            print("EXCEPTION set_user_new_password ",e)
+            return False
+
+
+        - UWAGA PLIK Z LOGAMI ciągle rośnie ! może zapełnic dysk ! USTAWIĆ LIMIT SIZE LOGÓW !
+
         - zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
+
+        - zrobić testy takie, że robić screeny co userzy mają zapisane, jakie stany tasków itp - i resetować serwer i sprawdzać czy w
+          db wszystko dobrze siedzi
 
 
     użyć networks pomiędzy kontenerami

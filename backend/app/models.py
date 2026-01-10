@@ -177,6 +177,10 @@ class TaskListLightResponse(BaseModel):
 class UserIdRequest(BaseModel):
     user_id: int
 
+class ChangePasswordRequest(BaseModel):
+    old_password: str
+    new_password: str
+
 
 
 

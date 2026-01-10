@@ -34,6 +34,19 @@ def create_new_user_activation_token(db: Session,user: User):
     db.commit()
     db.refresh(user)
 
+def set_user_new_password(db: Session, user: User, new_Password: str):
+    try:
+        new_hashed = hash_password(new_Password)
+        user.password_hash = new_hashed
+
+        db.commit()
+        db.refresh(user)
+        return True
+    except Exception as e:
+        db.rollback()
+        print("EXCEPTION set_user_new_password ",e)
+        return False
+
 def delete_user_in_db(db: Session,user: User):
     db.delete(user)
     db.commit()

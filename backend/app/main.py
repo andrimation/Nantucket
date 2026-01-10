@@ -2,7 +2,7 @@ import asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Dict
 from .database import Base, engine, get_db
-from .models import User, UserPrint, RegisterRequest, CreateTaskReq, Task, BinanceApiKeys, TaskResponse, UserResponseWithAPI, TaskListResponse, TaskResponseLight, TaskUpdateRemoveRequest,UserIdRequest
+from .models import User, UserPrint, RegisterRequest, CreateTaskReq, Task, BinanceApiKeys, TaskResponse, UserResponseWithAPI, TaskListResponse, TaskResponseLight, TaskUpdateRemoveRequest,UserIdRequest,ChangePasswordRequest
 from sqlalchemy.orm import Session
 from sqlalchemy import func,select
 from fastapi import Depends,status,FastAPI, HTTPException, Header,Request, APIRouter
@@ -13,6 +13,7 @@ from passlib.context import CryptContext
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from .APIKeysFunctions import check_if_binance_api_key_correct,decrypt
+from .auth_functions import hash_password,validate_password_strength
 import stripe
 from .email_service import send_activation_email
 from datetime import datetime, UTC
@@ -37,7 +38,8 @@ from .database_functions import (create_user,
                                  get_tasks_for_active_users,
                                  delete_user_tasks_in_db,
                                  delete_user_in_db,
-                                 create_new_user_activation_token
+                                 create_new_user_activation_token,
+                                 set_user_new_password
                                  )
 
 from .auth_functions import create_token,decode_token
@@ -116,6 +118,12 @@ async def register(req: RegisterRequest, db: Session = Depends(get_db)):
 
     if get_user_by_phone(db, phone):
         raise HTTPException(status_code=400, detail="Phone already used")
+
+    if not validate_password_strength(password):
+        raise HTTPException(
+            status_code=400,
+            detail="Password must be at least 8 characters long and contain an uppercase letter, a digit, and a special character",
+        )
 
     user = create_user(db,username,password,email,phone)
 
@@ -218,6 +226,28 @@ async def delete_user(user, db):
     delete_user_tasks_in_db(db,user.id)
     delete_user_in_db(db,user)
 
+@app.post("/set_new_password")
+def set_new_password(req: ChangePasswordRequest,db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+
+    old_password = req.old_password
+    new_password = req.new_password
+
+    if not verify_password(old_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Invalid credentials!")
+
+    if new_password == old_password:
+        raise HTTPException(status_code=400, detail="Failed to set new password! New password is the same as old!")
+
+    if not validate_password_strength(new_password):
+        raise HTTPException(
+            status_code=400,
+            detail="Password must be at least 8 characters long and contain an uppercase letter, a digit, and a special character",
+        )
+
+    if set_user_new_password(db,user,new_password):
+        return {"status":"New password set."}
+    else:
+        raise HTTPException(status_code=500, detail="Failed to set new password!")
 
 ##### BOT #####
 
