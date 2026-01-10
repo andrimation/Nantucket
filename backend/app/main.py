@@ -269,7 +269,7 @@ def set_new_password(req: ChangePasswordRequest,db: Session = Depends(get_db), u
         raise HTTPException(status_code=500, detail="Failed to set new password!")
 
 @app.post("/send_reset_password_link")
-def send_reset_password_link(req: ResetPasswordRequest,db: Session = Depends(get_db)):
+async def send_reset_password_link(req: ResetPasswordRequest,db: Session = Depends(get_db)):
     user_email = req.user_email
     user = get_user_by_email(db,user_email)
 
@@ -278,7 +278,7 @@ def send_reset_password_link(req: ResetPasswordRequest,db: Session = Depends(get
 
     else:
         if create_user_forgot_password_token(db,user):
-            send_reset_password_email(user.email,user.forgot_password_token)
+            await send_reset_password_email(user.email,user.forgot_password_token)
             return {"status":"Password reset link sent. Please check the email address you used to register your account."}
         else:
             return {"status":"Something went wrong.. Please try again later."}
