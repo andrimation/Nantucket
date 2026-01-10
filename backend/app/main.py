@@ -274,7 +274,7 @@ async def send_reset_password_link(req: ResetPasswordRequest,db: Session = Depen
     user = get_user_by_email(db,user_email)
 
     if user is None:
-        return {"status":"Wrong email"}
+        raise HTTPException(status_code=404, detail="Failed to send link!")
 
     else:
         if create_user_forgot_password_token(db,user):
