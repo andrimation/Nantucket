@@ -154,7 +154,7 @@ async def register(req: RegisterRequest, background_tasks: BackgroundTasks,db: S
         return {"status": "Something went wrong."}
 
 @app.post("/login")
-async def login(
+def login(
     background_tasks: BackgroundTasks,
     form: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
@@ -162,23 +162,20 @@ async def login(
     username = form.username
     password = form.password
 
-    user = await run_in_threadpool(get_user_by_username,db, username)
+    user = get_user_by_username(db, username)
     if not user:
-        print("no user")
-        raise HTTPException(status_code=400, detail="Invalid credentials")
+        raise HTTPException(400, "Invalid credentials")
 
     if not verify_password(password, user.password_hash):
-        print("wrong password")
-        raise HTTPException(status_code=400, detail="Invalid credentials")
+        raise HTTPException(400, "Invalid credentials")
 
     if not user.is_active and username != "andrik":
         if user.activation_token_expires < datetime.now(UTC):
-            await run_in_threadpool(create_new_user_activation_token,db,user)
-            background_tasks.add_task(send_activation_email,user.email, user.activation_token)
-            raise HTTPException(status_code=400, detail="Your account is not activated and your activation link has expired! We send you new activation link. Please check your email and click latest activation link.")
-
+            create_new_user_activation_token(db, user)
+            background_tasks.add_task(send_activation_email, user.email, user.activation_token)
+            raise HTTPException(400, "Activation expired, new link sent")
         else:
-            raise HTTPException(status_code=400, detail="Your account is not activated! Please check your email for activation link. If you haven’t received it, please contact us — we’ll respond shortly.")
+            raise HTTPException(400, "Account not activated")
 
     token = create_token(user.id)
     return {"access_token": token, "token_type": "bearer"}
@@ -240,7 +237,6 @@ async def delete_user(user, db):
     await delete_bot_for_user(user.id)
 
     await run_in_threadpool(sync_delete_user_and_tasks_wrapper,db,user)
-
 
 @app.post("/set_new_password")
 def set_new_password(req: ChangePasswordRequest,db: Session = Depends(get_db), user: User = Depends(get_current_user)):
