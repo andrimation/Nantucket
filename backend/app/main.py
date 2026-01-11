@@ -60,7 +60,7 @@ from .database_functions import (create_user,
                                  create_new_user_activation_token,
                                  set_user_new_password,
                                  create_user_forgot_password_token,
-                                 sync_delete_user_and_tasks_wrapper,
+                                 delete_user_and_tasks,
                                  activate_user_in_db
                                  )
 
@@ -140,12 +140,12 @@ def sync_register_user_logic(db: Session, req: RegisterRequest):
         raise e
 
 @app.post("/register")
-async def register(req: RegisterRequest, background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
+def register(req: RegisterRequest, background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
     if not validate_password_strength(req.password):
         raise HTTPException(400, "Password is too weak")
 
     try:
-        user = await run_in_threadpool(sync_register_user_logic, db, req)
+        user = sync_register_user_logic( db, req)
         background_tasks.add_task(send_activation_email,user.email, user.activation_token)
         return {"status": "registered"}
     except HTTPException as he:
@@ -183,18 +183,18 @@ def login(
     return {"access_token": token, "token_type": "bearer"}
 
 @app.get("/activate")
-async def activate_account(token: str,background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
+def activate_account(token: str,background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
     user = db.query(User).filter(User.activation_token == token).first()
 
     if not user:
         raise HTTPException(400, "Invalid token")
 
     if user.activation_token_expires < datetime.now(UTC):
-        await run_in_threadpool(create_new_user_activation_token,db,user)
+        create_new_user_activation_token(db,user)
         background_tasks.add_task(send_activation_email,user.email, user.activation_token)
         raise HTTPException(400, "Activation link expired. New activation link send. Please check your email")
 
-    await run_in_threadpool(activate_user_in_db,db,user)
+    activate_user_in_db(db,user)
 
     return RedirectResponse(
         url="https://nantucket.com.pl/activated",
@@ -233,12 +233,6 @@ async def provide_binance_api_keys(req: BinanceApiKeys, user=Depends(get_current
 
 # Logout powinien odbywać sie za pośrednictwem frontendu - !! tzn frontent usuwa posiadany Token
 # w backendzie nic się nie zmienia - po prostu frontend nie mając już tokena nie może nic zrobić.
-
-async def delete_user(user, db):
-    await stop_bot_for_current_user(user)
-    await delete_bot_for_user(user.id)
-
-    await run_in_threadpool(sync_delete_user_and_tasks_wrapper,db,user)
 
 @app.post("/set_new_password")
 def set_new_password(req: ChangePasswordRequest,db: Session = Depends(get_db), user: User = Depends(get_current_user)):
@@ -310,6 +304,19 @@ def reset_set_new_password(req: SetResetPasswordRequest, db: Session = Depends(g
         db.rollback()
         raise HTTPException(400, "Something went wrong. Please try again later..")
 
+@app.delete("/delete_user_account")
+async def delete_user_account(
+    user=Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    user_id = user.id
+    await stop_and_delete_bot(user_id)
+    await run_in_threadpool(delete_user_and_tasks,db,user_id)
+
+    if user.subscription_id:
+        await run_in_threadpool(cancel_user_subscription_now, user)
+
+    return {"status": "deleted"}
 
 ##### BOT #####
 
@@ -383,6 +390,10 @@ async def delete_bot_for_user(user_id:int):
             print("Bot manager offline:", e)
             return {"status": False}
 
+async def stop_and_delete_bot(user_id:int):
+    await stop_bot_for_user_by_id(user_id)
+    await delete_bot_for_user(user_id)
+
 @app.get("/get_current_user_bot_status")
 async def get_current_user_bot_status(user=Depends(get_current_user)):
     async with httpx.AsyncClient(timeout=3.0) as client:
@@ -443,24 +454,22 @@ def Check_if_add_task_possible_from_browser(db:Session=Depends(get_db),user=Depe
 #   to co chcemy usunąć wysyłamy w {"remove":list                                    #
 ######################################################################################
 @app.post("/update_tasks_in_db_from_browser")
-async def update_tasks_in_db_from_browser(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks, db: Session = Depends(get_db), user = Depends(get_current_user)):
-    await update_tasks_in_db(inTasks,background_tasks,db,user)
+def update_tasks_in_db_from_browser(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks, db: Session = Depends(get_db), user = Depends(get_current_user)):
+    update_tasks_in_db(inTasks,background_tasks,db,user)
 
 @app.post("/update_tasks_in_db_from_bot_manager")
-async def update_tasks_in_db_from_bot_manager(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks, db: Session = Depends(get_db), user = None,_=Depends(verify_internal_call)):
-    await update_tasks_in_db(inTasks,background_tasks,db, user)
+def update_tasks_in_db_from_bot_manager(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks, db: Session = Depends(get_db), user = None,_=Depends(verify_internal_call)):
+    update_tasks_in_db(inTasks,background_tasks,db, user)
 
-async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks,db,user = None):
+def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks,db,user = None):
     print("in tasks: ", inTasks)
     try:
-        tasksToExecute = inTasks.execute
-
-        tasksToExecuteInBot = []
-
-        ## Remove,Create,Update ##
-        tasksToRemoveInBot,tasksToCreateInBot,tasksToUpdateInBot = await run_in_threadpool(update_tasks_db_sync,inTasks,user,db)
+        ## REMOVE,CREATE,UPDATE ##
+        tasksToRemoveInBot,tasksToCreateInBot,tasksToUpdateInBot =  update_tasks_db_sync(inTasks,user,db)
 
         #### EXECUTE TASKS ####
+        tasksToExecute = inTasks.execute
+        tasksToExecuteInBot = []
         if tasksToExecute and user is not None:
             for task in tasksToExecute:
                 tasksToExecuteInBot.append({"owner_id":user.id,"task_id":task})
@@ -596,26 +605,8 @@ async def create_checkout_session(plan: str,user=Depends(get_current_user),db=De
 
     return {"url": session.url}
 
-@router.delete("/delete_user_account")
-async def delete_user_account(
-    user=Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    # Tu poniżej też sprawdzać czy subskrypcja nie kończy się już określonego dnia !! bo jeśli tak, to wywala
-    # błąd - bo stripe już kończy tę subskrypcję kiedyś
-    # 1. anuluj subskrypcję w Stripe
-    try:
-        if user.subscription_id:
-            cancel_user_subscription_now(user)
-
-        await delete_user(user,db)
-
-        return {"status": "deleted"}
-    except:
-        return {"status": "unclear"}
-
 @router.delete("/user_stop_subscription_at_period_end")
-async def user_stop_subscription_at_period_end(
+def user_stop_subscription_at_period_end(
     user=Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -648,126 +639,94 @@ def cancel_subscription_at_period_end(user: User):
         cancel_at_period_end=True
     )
 
+def process_stripe_event_db_logic(db: Session, event_type: str, data: dict):
+    """
+    Logika synchroniczna: SQL, Commit, Rollback.
+    Zwraca tuple: (should_stop_bot: bool, user_id: int | None)
+    """
+    should_stop_bot = False
+    target_user_id = None
+
+    # Pomocnicza funkcja do szukania usera
+    def get_user_by_stripe_id(customer_id):
+        return db.query(User).filter(User.stripe_customer_id == customer_id).first()
+
+    try:
+        if event_type == "checkout.session.completed":
+            user_id = data.get("client_reference_id")
+            user = db.query(User).filter(User.id == user_id).first()
+            if user:
+                user.stripe_customer_id = data.get("customer")
+                user.subscription_id = data.get("subscription")
+                user.subscription_status = "active"
+
+        elif event_type == "invoice.paid":
+            user = get_user_by_stripe_id(data.get("customer"))
+            if user:
+                user.subscription_status = "active"
+
+        elif event_type == "invoice.payment_failed":
+            user = get_user_by_stripe_id(data.get("customer"))
+            if user:
+                user.subscription_status = "past_due"
+
+        elif event_type in ("customer.subscription.created", "customer.subscription.updated"):
+            user = get_user_by_stripe_id(data.get("customer"))
+            if user:
+                price_id = data["items"]["data"][0]["price"]["id"]
+                sub_type = REVERSE_PRICE_MAP.get(price_id)
+                if sub_type:
+                    user.subscription_type = sub_type
+
+                if event_type == "customer.subscription.updated":
+                    status = data.get("status")
+                    if status == "active":
+                        user.subscription_status = "active"
+                    elif status == "past_due":
+                        user.subscription_status = "past_due"
+                    elif status in ["unpaid", "canceled"]:
+                        user.subscription_status = "inactive"
+                        should_stop_bot = True
+                        target_user_id = user.id
+
+        elif event_type == "customer.subscription.deleted":
+            user = get_user_by_stripe_id(data.get("customer"))
+            if user:
+                user.subscription_status = "inactive"
+                should_stop_bot = True
+                target_user_id = user.id
+
+        db.commit()
+        return should_stop_bot, target_user_id
+
+    except Exception as e:
+        db.rollback()
+        print(f"Stripe DB Error: {e}")
+        raise e
+
 @router.post("/stripe/webhook")
 async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
+    # 1. Pobieramy payload (to jest async, więc musi być w async def)
     payload = await request.body()
     sig = request.headers.get("stripe-signature")
 
     try:
-        event = stripe.Webhook.construct_event(
-            payload, sig, STRIPE_WEBHOOK_SECRET
-        )
+        event = stripe.Webhook.construct_event(payload, sig, STRIPE_WEBHOOK_SECRET)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    event_type = event["type"]
-    data = event["data"]["object"]
+    # 2. Delegujemy logikę bazy danych do ThreadPoola
+    # Dzięki temu db.commit() nie blokuje innych użytkowników
+    should_stop_bot, user_id = await run_in_threadpool(
+        process_stripe_event_db_logic, db, event["type"], event["data"]["object"]
+    )
 
-    # ----------------------------------------------------------
-    # 0. Info: przygotowanie mapy price_id -> plan
-    # ----------------------------------------------------------
+    # 3. Jeśli logika bazy zdecydowała, że trzeba ubić bota – robimy to asynchronicznie
+    if should_stop_bot and user_id:
+        # Zakładam, że ta funkcja jest async
+        await stop_bot_for_user_by_id(user_id)
 
-    # ----------------------------------------------------------
-    # 1. checkout.session.completed → pierwsza płatność
-    #    TU ZAWSZE USTAWIAMY customer_id / subscription_id
-    # ----------------------------------------------------------
-    if event_type == "checkout.session.completed":
-        customer_id = data.get("customer")
-        subscription_id = data.get("subscription")
-        user_id = data.get("client_reference_id")
-
-        user = db.query(User).filter(User.id == user_id).first()
-
-        if user:
-            user.stripe_customer_id = customer_id
-            user.subscription_id = subscription_id
-            user.subscription_status = "active"
-            db.commit()
-
-            # jeśli user nie miał bota - a ma podane dane API keys to startujemy bota
-
-        return {"status": "checkout.session.completed processed"}
-
-    # ----------------------------------------------------------
-    # 2. invoice.paid → kolejny miesiąc opłacony
-    # ----------------------------------------------------------
-    if event_type == "invoice.paid":
-        customer_id = data.get("customer")
-        user = db.query(User).filter(User.stripe_customer_id == customer_id).first()
-
-        if user:
-            user.subscription_status = "active"
-            db.commit()
-
-            # jeśli user miał zawieszonego bota - a ma podane dane API keys to startujemy bota
-
-        return {"status": "invoice.paid processed"}
-
-
-    # ----------------------------------------------------------
-    # 3. invoice.payment_failed → pierwsza nieudana próba
-    # ----------------------------------------------------------
-    if event_type == "invoice.payment_failed":
-        customer_id = data.get("customer")
-        user = db.query(User).filter(User.stripe_customer_id == customer_id).first()
-
-        if user:
-            user.subscription_status = "past_due"  # Stripe będzie próbował ponownie
-            db.commit()
-
-        return {"status": "invoice.payment_failed processed"}
-
-
-    # ----------------------------------------------------------
-    # 4. customer.subscription.created / updated
-    #    → zawsze ma items → price_id → typ subskrypcji
-    # ----------------------------------------------------------
-    if event_type in ("customer.subscription.created", "customer.subscription.updated"):
-        customer_id = data.get("customer")
-        status = data.get("status")  # active/past_due/unpaid/canceled
-        price_id = data["items"]["data"][0]["price"]["id"]
-        subscription_type = REVERSE_PRICE_MAP.get(price_id)
-
-        user = db.query(User).filter(User.stripe_customer_id == customer_id).first()
-
-        # Uwaga: user może nie istnieć, jeśli created przyszło wcześniej niż checkout.session.completed
-        if not user:
-            return {"status": f"{event_type} but user not found"}
-
-        # ustawiamy typ planu
-        if subscription_type:
-            user.subscription_type = subscription_type
-
-        # ustawiamy status subskrypcji (tylko updated)
-        if event_type == "customer.subscription.updated":
-            if status == "active":
-                user.subscription_status = "active"
-            elif status == "past_due":
-                user.subscription_status = "past_due"
-            elif status in ["unpaid", "canceled"]:
-                user.subscription_status = "inactive"
-                #tu robimy stop bota dla usera
-                await stop_bot_for_user_by_id(user.id)
-
-        db.commit()
-        return {"status": f"{event_type} processed"}
-
-    if event_type == "customer.subscription.deleted":
-        customer_id = data.get("customer")
-        user = db.query(User).filter(User.stripe_customer_id == customer_id).first()
-
-        if user:
-            user.subscription_status = "inactive"
-            db.commit()
-            await stop_bot_for_user_by_id(user.id)
-
-
-    # ----------------------------------------------------------
-    # 5. Ignorujemy resztę
-    # ----------------------------------------------------------
-    return {"status": f"ignored event {event_type}"}
-
-
+    return {"status": "processed"}
 
 # Router musi być na samym dole -> po zdefiniuwaniu wszysktich ścieżek
 app.include_router(router)

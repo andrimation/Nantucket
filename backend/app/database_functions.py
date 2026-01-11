@@ -67,6 +67,9 @@ def set_user_new_password(db: Session, user: User, new_Password: str):
 def delete_user_in_db(db: Session,user: User):
     db.delete(user)
 
+def delete_user_in_db_by_id(db: Session,user_id:int):
+    db.query(User).filter(User.id == user_id).delete()
+
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
@@ -226,8 +229,8 @@ def remove_task_from_db(task_id:int,db:Session):
 def delete_user_tasks_in_db(db: Session, user_id: int):
     db.query(Task).filter(Task.owner_id == user_id).delete()
 
-def sync_delete_user_and_tasks_wrapper(db: Session,user: User):
-    delete_user_tasks_in_db(db, user.id)
-    delete_user_in_db(db, user)
-    db.commit()
+def delete_user_and_tasks(db: Session,user_id:int):
+    delete_user_tasks_in_db(db, user_id)
+    delete_user_in_db_by_id(db, user_id)
+
 
