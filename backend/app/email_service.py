@@ -64,7 +64,7 @@ Nantucket Team
     await execute_send(message)
 
 async def send_reset_password_email(email: str, token: str):
-    reset_password_link = f"{FRONTEND_URL}/api/reset_password?token={token}"
+    reset_password_link = f"{FRONTEND_URL}/reset_password?token={token}"
     login_link = f"{FRONTEND_URL}"
 
     message = EmailMessage()
