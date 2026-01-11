@@ -308,7 +308,7 @@ def reset_set_new_password(req: SetResetPasswordRequest, db: Session = Depends(g
         return {"status": "Password successfully changed"}
     else:
         db.rollback()
-        return {"status": "Something went wrong. Please try again later"}
+        raise HTTPException(400, "Something went wrong. Please try again later..")
 
 
 ##### BOT #####
