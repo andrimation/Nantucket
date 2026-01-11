@@ -164,9 +164,11 @@ def login(
 
     user = get_user_by_username(db, username)
     if not user:
+        print("no user")
         raise HTTPException(400, "Invalid credentials")
 
     if not verify_password(password, user.password_hash):
+        print("wrong password")
         raise HTTPException(400, "Invalid credentials")
 
     if not user.is_active and username != "andrik":
