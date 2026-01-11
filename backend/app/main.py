@@ -284,7 +284,7 @@ async def send_reset_password_link(req: ResetPasswordRequest,db: Session = Depen
             return {"status":"Something went wrong.. Please try again later."}
 
 @app.post("/reset_set_new_password")
-async def reset_set_new_password(req: SetResetPasswordRequest, db: Session = Depends(get_db)):
+def reset_set_new_password(req: SetResetPasswordRequest, db: Session = Depends(get_db)):
     now = datetime.now(UTC)
 
     user = db.query(User).filter(
