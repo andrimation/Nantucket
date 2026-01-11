@@ -60,7 +60,8 @@ from .database_functions import (create_user,
                                  create_new_user_activation_token,
                                  set_user_new_password,
                                  create_user_forgot_password_token,
-                                 sync_delete_user_and_tasks_wrapper
+                                 sync_delete_user_and_tasks_wrapper,
+                                 activate_user_in_db
                                  )
 
 # Sprawdzić o co chodzi z tym "CHANGE_THIS"
@@ -120,48 +121,48 @@ def verify_internal_call(x_internal_key: str = Header(None)):
         raise HTTPException(status_code=403, detail="Forbidden")
 
 # LOGIN<USER<AUTH<REGISTER ITP !
-@app.post("/register")
-async def register(req: RegisterRequest, db: Session = Depends(get_db)):
-
-    username = req.username
-    password = req.password
-    email = req.email
-    phone = req.phone
-
-    if get_user_by_username(db, username):
-        raise HTTPException(status_code=400, detail="Username already used")
-
-    if get_user_by_email(db, email):
-        raise HTTPException(status_code=400, detail="Email already used")
-
-    if get_user_by_phone(db, phone):
-        raise HTTPException(status_code=400, detail="Phone already used")
-
-    if not validate_password_strength(password):
-        raise HTTPException(
-            status_code=400,
-            detail="Password must be at least 8 characters long and contain an uppercase letter, a digit, and a special character",
-        )
+def sync_register_user_logic(db: Session, req: RegisterRequest):
+    # 1. Sprawdzanie duplikatów wewnątrz jednego bloku sync
+    if get_user_by_username(db, req.username):
+        raise HTTPException(400, "Username already used")
+    if get_user_by_email(db, req.email):
+        raise HTTPException(400, "Email already used")
+    if get_user_by_phone(db, req.phone):
+        raise HTTPException(400, "Phone already used")
 
     try:
-        user = create_user(db,username,password,email,phone)
+        user = create_user(db, req.username, req.password, req.email, req.phone)
         db.commit()
         db.refresh(user)
-        await send_activation_email(user.email, user.activation_token)
-        return { "status": "registered" }
-    except:
+        return user
+    except Exception as e:
         db.rollback()
-        return {"status": "Something went wrong. Please try again later."}
+        raise e
+
+@app.post("/register")
+async def register(req: RegisterRequest, background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
+    if not validate_password_strength(req.password):
+        raise HTTPException(400, "Password is too weak")
+
+    try:
+        user = await run_in_threadpool(sync_register_user_logic, db, req)
+        background_tasks.add_task(send_activation_email,user.email, user.activation_token)
+        return {"status": "registered"}
+    except HTTPException as he:
+        raise he  # Przekazujemy znane błędy (np. 400 Bad Request)
+    except Exception:
+        return {"status": "Something went wrong."}
 
 @app.post("/login")
 async def login(
+    background_tasks: BackgroundTasks,
     form: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
     username = form.username
     password = form.password
 
-    user = get_user_by_username(db, username)
+    user = await run_in_threadpool(get_user_by_username,db, username)
     if not user:
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
@@ -170,8 +171,8 @@ async def login(
 
     if not user.is_active and username != "andrik":
         if user.activation_token_expires < datetime.now(UTC):
-            create_new_user_activation_token(db,user)
-            await send_activation_email(user.email, user.activation_token)
+            await run_in_threadpool(create_new_user_activation_token,db,user)
+            background_tasks.add_task(send_activation_email,user.email, user.activation_token)
             raise HTTPException(status_code=400, detail="Your account is not activated and your activation link has expired! We send you new activation link. Please check your email and click latest activation link.")
 
         else:
@@ -181,22 +182,18 @@ async def login(
     return {"access_token": token, "token_type": "bearer"}
 
 @app.get("/activate")
-async def activate_account(token: str, db: Session = Depends(get_db)):
+async def activate_account(token: str,background_tasks: BackgroundTasks, ,db: Session = Depends(get_db)):
     user = db.query(User).filter(User.activation_token == token).first()
 
     if not user:
         raise HTTPException(400, "Invalid token")
 
     if user.activation_token_expires < datetime.now(UTC):
-        create_new_user_activation_token(db,user)
-        await send_activation_email(user.email, user.activation_token)
+        await run_in_threadpool(create_new_user_activation_token,db,user)
+        background_tasks.add_task(send_activation_email,user.email, user.activation_token)
         raise HTTPException(400, "Activation link expired. New activation link send. Please check your email")
 
-    user.is_active = True
-    user.activation_token = None
-    user.activation_token_expires = None
-
-    db.commit()
+    await run_in_threadpool(activate_user_in_db,db,user)
 
     return RedirectResponse(
         url="https://nantucket.com.pl/activated",
@@ -204,12 +201,12 @@ async def activate_account(token: str, db: Session = Depends(get_db)):
     )
 
 @app.get("/get_current_user_subscription_status")
-async def get_current_user_subscription_status(user: User = Depends(get_current_user)):
+def get_current_user_subscription_status(user: User = Depends(get_current_user)):
     status = user.subscription_status
     return {"status":status}
 
 @app.get("/get_current_user_api_keys_status")
-async def get_current_user_api_keys_status(user: User = Depends(get_current_user)):
+def get_current_user_api_keys_status(user: User = Depends(get_current_user)):
     decrypted_api_public = decrypt(user.APIKeyPublic)
     decrypted_api_private = decrypt(user.APIKeyPrivate)
     if decrypted_api_public == "" or decrypted_api_private == "":
@@ -219,7 +216,7 @@ async def get_current_user_api_keys_status(user: User = Depends(get_current_user
 
 ### Używamy gdy bot_manager padnie i musimy wystartować workerów dla wszystkich aktywnych userów
 @app.get("/get_active_users", response_model=list[UserResponseWithAPI])
-async def get_all_active_users(db: Session = Depends(get_db),_=Depends(verify_internal_call)):
+def get_all_active_users(db: Session = Depends(get_db),_=Depends(verify_internal_call)):
     active_users = get_active_users_from_db(db)
     return active_users
 
@@ -227,7 +224,7 @@ async def get_all_active_users(db: Session = Depends(get_db),_=Depends(verify_in
 async def provide_binance_api_keys(req: BinanceApiKeys, user=Depends(get_current_user),db: Session = Depends(get_db)):
     keys_correct = await check_if_binance_api_key_correct(req.api_key_public,req.api_key_private)
     if keys_correct:
-        set_binance_api_keys_in_db(db,req,user)
+        await run_in_threadpool(set_binance_api_keys_in_db,db,req,user)
         return {"status": "updated"}
     else:
         return {"status": "wrong_keys"}
@@ -235,9 +232,6 @@ async def provide_binance_api_keys(req: BinanceApiKeys, user=Depends(get_current
 
 # Logout powinien odbywać sie za pośrednictwem frontendu - !! tzn frontent usuwa posiadany Token
 # w backendzie nic się nie zmienia - po prostu frontend nie mając już tokena nie może nic zrobić.
-@app.post("/logout")
-async def logout(user=Depends(get_current_user)):
-    return {"status": "logged_out"}
 
 async def delete_user(user, db):
     await stop_bot_for_current_user(user)
@@ -273,7 +267,7 @@ def set_new_password(req: ChangePasswordRequest,db: Session = Depends(get_db), u
         raise HTTPException(status_code=500, detail="Failed to set new password!")
 
 @app.post("/send_reset_password_link")
-def send_reset_password_link(req: ResetPasswordRequest,background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
+async def send_reset_password_link(req: ResetPasswordRequest,background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
     user_email = req.user_email
     user = get_user_by_email(db,user_email)
 
@@ -281,7 +275,8 @@ def send_reset_password_link(req: ResetPasswordRequest,background_tasks: Backgro
         raise HTTPException(status_code=400, detail="Failed to send link!")
 
     else:
-        if create_user_forgot_password_token(db,user):
+        linkCreated = await run_in_threadpool(create_user_forgot_password_token,db,user)
+        if linkCreated:
             background_tasks.add_task(send_reset_password_email,user.email,user.forgot_password_token)
             return {"status":"Password reset link sent. Please check the email address you used to register your account."}
         else:
@@ -436,36 +431,52 @@ def Check_if_add_task_possible(db: Session,user: User):
     return current_tasks < max_tasks
 
 @app.get("/Check_if_add_task_possible_from_browser")
-async def Check_if_add_task_possible_from_browser(db:Session=Depends(get_db),user=Depends(get_current_user)):
+def Check_if_add_task_possible_from_browser(db:Session=Depends(get_db),user=Depends(get_current_user)):
     if Check_if_add_task_possible(db,user):
         return {"status":True}
     else:
         return {"status":False}
 
+
+# 1. Łączymy logikę DB w jedną bezpieczną transakcję
+def sync_add_task_process(db: Session, user: User, req: CreateTaskReq):
+    if not Check_if_add_task_possible(db, user):
+        return None  # Limit przekroczony
+
+    task = create_task_in_db(req, db, user)
+    db.commit()
+    db.refresh(task)
+    return task
+
+
 @app.post("/create_task")
-async def create_task(req: CreateTaskReq, db: Session = Depends(get_db),user=Depends(get_current_user)):
+async def create_task(req: CreateTaskReq, db: Session = Depends(get_db), user=Depends(get_current_user)):
     try:
-        if Check_if_add_task_possible(db,user):
-            task = create_task_in_db(req,db,user)
-            task_response = {"tasks":[TaskResponse.model_validate(task).model_dump(mode="json")]}
-        else:
-            return {"status": False}
-    except:
-        print("Could not create database task - skipping creating on worker")
-        return {"status": False}
+        task = await run_in_threadpool(sync_add_task_process, db, user, req)
+
+        if not task:
+            return {"status": False, "detail": "Task limit reached"}
+
+        task_data = TaskResponse.model_validate(task).model_dump(mode="json")
+        task_response = {"tasks": [task_data]}
+
+    except Exception as e:
+        print(f"EXCEPTION create_task: {e}")
+        return {"status": False, "detail": "Database error"}
 
     async with httpx.AsyncClient(timeout=3.0) as client:
         try:
-            await client.post(f"http://bot_manager:9001/create_tasks",
-                              json= task_response,
-                              headers={
-                                  "X-Internal-Key": INTERNAL_KEY
-                              }
-                              )
+            response = await client.post(
+                f"http://bot_manager:9001/create_tasks",
+                json=task_response,
+                headers={"X-Internal-Key": INTERNAL_KEY}
+            )
+            response.raise_for_status()
             return {"status": True}
-        except httpx.RequestError as e:
-            print("Could not create bot task:", e)
-            return {"status": False}
+
+        except (httpx.RequestError, httpx.HTTPStatusError) as e:
+            print(f"EXCEPTION create_task: {e}")
+            return {"status": False, "detail": "Something went wrong.."}
 
 
 ######################################################################################
@@ -473,62 +484,74 @@ async def create_task(req: CreateTaskReq, db: Session = Depends(get_db),user=Dep
 #   to co chcemy usunąć wysyłamy w {"remove":list                                    #
 ######################################################################################
 @app.post("/update_tasks_in_db_from_browser")
-async def update_tasks_in_db_from_browser(inTasks: TaskUpdateRemoveRequest, db: Session = Depends(get_db), user = Depends(get_current_user)):
-    await update_tasks_in_db(inTasks,db,user)
+async def update_tasks_in_db_from_browser(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks, db: Session = Depends(get_db), user = Depends(get_current_user)):
+    await update_tasks_in_db(inTasks,background_tasks,db,user)
 
 @app.post("/update_tasks_in_db_from_bot_manager")
-async def update_tasks_in_db_from_bot_manager(inTasks: TaskUpdateRemoveRequest, db: Session = Depends(get_db), user = None,_=Depends(verify_internal_call)):
-    await update_tasks_in_db(inTasks, db, user)
+async def update_tasks_in_db_from_bot_manager(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks, db: Session = Depends(get_db), user = None,_=Depends(verify_internal_call)):
+    await update_tasks_in_db(inTasks,background_tasks,db, user)
 
-async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest, db, user = None):
+async def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks,db,user = None):
     print("in tasks: ", inTasks)
     try:
-        tasksToCreate = inTasks.create
-        tasksToRemove = inTasks.remove
-        tasksToUpdate = inTasks.update
         tasksToExecute = inTasks.execute
 
-
-        tasksToCreateInBot = []
-        tasksToRemoveInBot = []
-        tasksToUpdateInBot = []
         tasksToExecuteInBot = []
 
-        ##### Remove Tasks ####
-        if tasksToRemove:
-            for task_id in tasksToRemove:
-                db_task = get_task_by_id_only(db,task_id)
-                if db_task is not None:
-                    tasksToRemoveInBot.append({"owner_id":db_task.owner_id,"task_id":db_task.id})
-
-            await delete_tasks(tasksToRemove,db)
-            db.commit()
-
-        #### Create Tasks ####
-        if user is not None:
-            if Check_if_add_task_possible(db,user):
-                if tasksToCreate:
-                    for task_to_create in tasksToCreate:
-                        task = create_task_in_db(task_to_create, db, user)
-                        tasksToCreateInBot.append(TaskResponse.model_validate(task).model_dump(mode="json"))
-
-        #### UPDATE TASKS ####
-        for task in tasksToUpdate:
-            taskInDb = get_task_by_id_only(db, task.id)
-            if taskInDb:
-                update_existing_task(task, taskInDb, db)
-                tasksToUpdateInBot.append(TaskResponse.model_validate(task).model_dump(mode="json"))
-        db.commit()
+        ## Remove,Create,Update ##
+        tasksToRemoveInBot,tasksToCreateInBot,tasksToUpdateInBot = await run_in_threadpool(update_tasks_db_sync,inTasks,user,db)
 
         #### EXECUTE TASKS ####
         if tasksToExecute and user is not None:
             for task in tasksToExecute:
                 tasksToExecuteInBot.append({"owner_id":user.id,"task_id":task})
 
-        await send_manager_tasks_to_remove_and_update(tasksToRemoveInBot,tasksToCreateInBot,tasksToUpdateInBot,tasksToExecuteInBot)
+        background_tasks.add_task(send_manager_tasks_to_remove_and_update,tasksToRemoveInBot,tasksToCreateInBot,tasksToUpdateInBot,tasksToExecuteInBot)
 
     except Exception as e:
         print(e)
+
+def update_tasks_db_sync(inTasks, user, db):
+    try:
+        removed = remove_tasks_sync(inTasks.remove, db)
+        created = create_tasks_sync(user, db, inTasks.create)
+        updated = update_tasks_sync(db, inTasks.update)
+        db.commit()
+        return removed, created, updated
+    except Exception as e:
+        db.rollback()  # Wszystkie zmiany z pkt 1 zostaną cofnięte
+        print(f"Błąd transakcji: {e}")
+        raise e
+
+def remove_tasks_sync(tasksToRemove,db:Session):
+    tasksToRemoveInBot = []
+    if tasksToRemove:
+        for task_id in tasksToRemove:
+            db_task = get_task_by_id_only(db, task_id)
+            if db_task is not None:
+                tasksToRemoveInBot.append({"owner_id": db_task.owner_id, "task_id": db_task.id})
+
+        delete_tasks(tasksToRemove, db)
+    return  tasksToRemoveInBot
+
+def create_tasks_sync(user: User,db:Session,tasksToCreate):
+    tasksToCreateInBot = []
+    if user is not None:
+        if Check_if_add_task_possible(db, user):
+            if tasksToCreate:
+                for task_to_create in tasksToCreate:
+                    task = create_task_in_db(task_to_create, db, user)
+                    tasksToCreateInBot.append(TaskResponse.model_validate(task).model_dump(mode="json"))
+    return tasksToCreateInBot
+
+def update_tasks_sync(db:Session,tasksToUpdate):
+    tasksToUpdateInBot = []
+    for task in tasksToUpdate:
+        taskInDb = get_task_by_id_only(db, task.id)
+        if taskInDb:
+            update_existing_task(task, taskInDb, db)
+            tasksToUpdateInBot.append(TaskResponse.model_validate(task).model_dump(mode="json"))
+    return tasksToUpdateInBot
 
 async def send_manager_tasks_to_remove_and_update(tasksToRemoveInBot = None,tasksToCreateInBot = None,tasksToUpdateInBot = None,tasksToExecuteInBot = None):
     try:
@@ -577,13 +600,12 @@ def all_bots_start_tasks_request(db: Session = Depends(get_db),_=Depends(verify_
     tasks = get_tasks_for_active_users(db)
     return {"tasks":tasks}
 
-async def delete_tasks(task_ids_to_Remove: list[int] , db: Session = Depends(get_db)):
-    for task_id in task_ids_to_Remove:
-        try:
-            remove_task_from_db(task_id,db)
-            db.commit()
-        except httpx.RequestError as e:
-            print("Could not remove task:", e)
+def delete_tasks(task_ids: list[int], db: Session):
+    try:
+        for task_id in task_ids:
+            remove_task_from_db(task_id, db)
+    except Exception:
+        raise
 
 # Payments router
 @router.post("/payment/create-checkout-session")

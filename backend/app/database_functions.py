@@ -7,6 +7,7 @@ from .APIKeysFunctions import encrypt
 from .APIKeysFunctions import decrypt
 import secrets
 from datetime import datetime, timedelta,UTC
+from sqlalchemy.orm import joinedload
 
 ACTIVATION_TOKEN_TTL_HOURS = 24
 FORGOT_PASSWORD_TOKEN_TTL_HOURS = 0.25
@@ -34,6 +35,12 @@ def create_new_user_activation_token(db: Session,user: User):
     user.activation_token_expires = (datetime.now(UTC) + timedelta(hours=ACTIVATION_TOKEN_TTL_HOURS))
     db.commit()
     db.refresh(user)
+
+def activate_user_in_db(db: Session, user: User):
+    user.is_active = True
+    user.activation_token = None
+    user.activation_token_expires = None
+    db.commit()
 
 def create_user_forgot_password_token(db: Session,user: User):
     try:
@@ -73,6 +80,9 @@ async def get_current_user(
 def get_user_by_id(db: Session, user_id: int):
     return db.query(User).filter(User.id == user_id).first()
 
+def get_user_by_id_with_tasks(db: Session, user_id: int):
+    return db.query(User).options(joinedload(User.tasks)).filter(User.id == user_id).first()
+
 def get_user_by_username(db: Session, username: str):
     return db.query(User).filter(User.username == username).first()
 
@@ -111,18 +121,20 @@ def save_customer_id_to_db(db: Session, user_id: int, customer_id: str):
     return {"status": "updated", "user": user.subscription_status}
 
 def set_binance_api_keys_in_db(db:Session,req: BinanceApiKeys, user: User):
-    user.APIKeyPublic = encrypt(req.api_key_public)
-    user.APIKeyPrivate = encrypt(req.api_key_private)
-    db.commit()
-    db.refresh(user)
+    try:
+        user.APIKeyPublic = encrypt(req.api_key_public)
+        user.APIKeyPrivate = encrypt(req.api_key_private)
+        db.commit()
+        db.refresh(user)
+    except Exception as e:
+        db.rollback()
+        print("EXCEPTION set_binance_api_keys_in_db: ",e)
 
 ################ USERS END ###################
 
 ################ TASKS #######################
 def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
-    user = get_user_by_id(db, user.id)
-    if not user:
-        raise HTTPException(404, "User not found")
+
     task = Task(
         owner_id=user.id,
         pair=req.pair.upper().strip(),
@@ -144,7 +156,7 @@ def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
     )
 
     db.add(task)
-    db.commit()
+    db.flush()
     db.refresh(task)
 
     return task
