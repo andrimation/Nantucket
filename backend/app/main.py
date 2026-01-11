@@ -164,9 +164,11 @@ async def login(
 
     user = await run_in_threadpool(get_user_by_username,db, username)
     if not user:
+        print("no user")
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
     if not verify_password(password, user.password_hash):
+        print("wrong password")
         raise HTTPException(status_code=400, detail="Invalid credentials")
 
     if not user.is_active and username != "andrik":
@@ -304,6 +306,7 @@ def reset_set_new_password(req: SetResetPasswordRequest, db: Session = Depends(g
         user.forgot_password_token = None
         user.forgot_password_token_expires = None
         db.commit()
+        print("user new password set")
         return {"status": "Password successfully changed"}
     else:
         db.rollback()

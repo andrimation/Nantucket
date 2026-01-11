@@ -66,7 +66,6 @@ def set_user_new_password(db: Session, user: User, new_Password: str):
 def delete_user_in_db(db: Session,user: User):
     db.delete(user)
 
-
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
