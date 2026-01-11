@@ -310,12 +310,12 @@ async def delete_user_account(
     db: Session = Depends(get_db)
 ):
     user_id = user.id
+    if user.subscription_id:
+        await run_in_threadpool(cancel_user_subscription_now, user)
     await stop_and_delete_bot(user_id)
     await run_in_threadpool(delete_user_and_tasks,db,user_id)
 
-    if user.subscription_id:
-        await run_in_threadpool(cancel_user_subscription_now, user)
-
+    db.commit()
     return {"status": "deleted"}
 
 ##### BOT #####
