@@ -267,7 +267,7 @@ def set_new_password(req: ChangePasswordRequest,db: Session = Depends(get_db), u
         raise HTTPException(status_code=500, detail="Failed to set new password!")
 
 @app.post("/send_reset_password_link")
-async def send_reset_password_link(req: ResetPasswordRequest,background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
+def send_reset_password_link(req: ResetPasswordRequest,background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
     user_email = req.user_email
     user = get_user_by_email(db,user_email)
 
@@ -275,7 +275,7 @@ async def send_reset_password_link(req: ResetPasswordRequest,background_tasks: B
         raise HTTPException(status_code=400, detail="Failed to send link!")
 
     else:
-        linkCreated = await run_in_threadpool(create_user_forgot_password_token,db,user)
+        linkCreated = create_user_forgot_password_token(db,user)
         if linkCreated:
             background_tasks.add_task(send_reset_password_email,user.email,user.forgot_password_token)
             return {"status":"Password reset link sent. Please check the email address you used to register your account."}
