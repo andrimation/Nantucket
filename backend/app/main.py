@@ -599,8 +599,8 @@ async def create_checkout_session(plan: str,user=Depends(get_current_user),db=De
             {"price": price_id, "quantity": 1}
         ],
 
-        success_url="https://twoja-domena/success",
-        cancel_url="https://twoja-domena/cancel",
+        success_url="https://nantucket.com.pl/payment_success",
+        cancel_url="https://nantucket.com.pl/payment_failed",
     )
 
     return {"url": session.url}
