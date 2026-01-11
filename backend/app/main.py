@@ -19,6 +19,7 @@ from datetime import datetime, UTC
 from fastapi.responses import RedirectResponse
 from .auth_functions import create_token,decode_token
 from fastapi import BackgroundTasks
+from fastapi.concurrency import run_in_threadpool
 import os
 
 from .models import (User,
@@ -58,7 +59,8 @@ from .database_functions import (create_user,
                                  delete_user_in_db,
                                  create_new_user_activation_token,
                                  set_user_new_password,
-                                 create_user_forgot_password_token
+                                 create_user_forgot_password_token,
+                                 sync_delete_user_and_tasks_wrapper
                                  )
 
 # Sprawdzić o co chodzi z tym "CHANGE_THIS"
@@ -240,8 +242,9 @@ async def logout(user=Depends(get_current_user)):
 async def delete_user(user, db):
     await stop_bot_for_current_user(user)
     await delete_bot_for_user(user.id)
-    delete_user_tasks_in_db(db,user.id)
-    delete_user_in_db(db,user)
+
+    await run_in_threadpool(sync_delete_user_and_tasks_wrapper,db,user)
+
 
 @app.post("/set_new_password")
 def set_new_password(req: ChangePasswordRequest,db: Session = Depends(get_db), user: User = Depends(get_current_user)):
@@ -578,6 +581,7 @@ async def delete_tasks(task_ids_to_Remove: list[int] , db: Session = Depends(get
     for task_id in task_ids_to_Remove:
         try:
             remove_task_from_db(task_id,db)
+            db.commit()
         except httpx.RequestError as e:
             print("Could not remove task:", e)
 
