@@ -18,6 +18,7 @@ from .email_service import send_activation_email,send_reset_password_email
 from datetime import datetime, UTC
 from fastapi.responses import RedirectResponse
 from .auth_functions import create_token,decode_token
+from fastapi import BackgroundTasks
 import os
 
 from .models import (User,
@@ -269,16 +270,16 @@ def set_new_password(req: ChangePasswordRequest,db: Session = Depends(get_db), u
         raise HTTPException(status_code=500, detail="Failed to set new password!")
 
 @app.post("/send_reset_password_link")
-async def send_reset_password_link(req: ResetPasswordRequest,db: Session = Depends(get_db)):
+def send_reset_password_link(req: ResetPasswordRequest,background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
     user_email = req.user_email
     user = get_user_by_email(db,user_email)
 
     if user is None:
-        raise HTTPException(status_code=404, detail="Failed to send link!")
+        raise HTTPException(status_code=400, detail="Failed to send link!")
 
     else:
         if create_user_forgot_password_token(db,user):
-            await send_reset_password_email(user.email,user.forgot_password_token)
+            background_tasks.add_task(send_reset_password_email,user.email,user.forgot_password_token)
             return {"status":"Password reset link sent. Please check the email address you used to register your account."}
         else:
             return {"status":"Something went wrong.. Please try again later."}

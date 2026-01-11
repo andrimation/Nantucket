@@ -75,7 +75,7 @@ info z binance o wszystkich parach +
 - dodać możliwość zmiany hasła
 - dodać okienko powtórz hasło do strony logowania !
 - dodać do hasła że np musi mieć 8 liter, jedną wielką, jedną cyfrę i jeden znak specjalny
-
+- dodać odzyskiwanie hasła
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -84,7 +84,7 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - dodać odzyskiwanie hasła
+    - rozwiązać problem synchroniczności bazy danych w asynchronicznych callach
 
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
