@@ -182,7 +182,7 @@ async def login(
     return {"access_token": token, "token_type": "bearer"}
 
 @app.get("/activate")
-async def activate_account(token: str,background_tasks: BackgroundTasks, ,db: Session = Depends(get_db)):
+async def activate_account(token: str,background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
     user = db.query(User).filter(User.activation_token == token).first()
 
     if not user:
