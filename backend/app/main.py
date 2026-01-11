@@ -437,48 +437,6 @@ def Check_if_add_task_possible_from_browser(db:Session=Depends(get_db),user=Depe
     else:
         return {"status":False}
 
-
-# 1. Łączymy logikę DB w jedną bezpieczną transakcję
-def sync_add_task_process(db: Session, user: User, req: CreateTaskReq):
-    if not Check_if_add_task_possible(db, user):
-        return None  # Limit przekroczony
-
-    task = create_task_in_db(req, db, user)
-    db.commit()
-    db.refresh(task)
-    return task
-
-
-@app.post("/create_task")
-async def create_task(req: CreateTaskReq, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    try:
-        task = await run_in_threadpool(sync_add_task_process, db, user, req)
-
-        if not task:
-            return {"status": False, "detail": "Task limit reached"}
-
-        task_data = TaskResponse.model_validate(task).model_dump(mode="json")
-        task_response = {"tasks": [task_data]}
-
-    except Exception as e:
-        print(f"EXCEPTION create_task: {e}")
-        return {"status": False, "detail": "Database error"}
-
-    async with httpx.AsyncClient(timeout=3.0) as client:
-        try:
-            response = await client.post(
-                f"http://bot_manager:9001/create_tasks",
-                json=task_response,
-                headers={"X-Internal-Key": INTERNAL_KEY}
-            )
-            response.raise_for_status()
-            return {"status": True}
-
-        except (httpx.RequestError, httpx.HTTPStatusError) as e:
-            print(f"EXCEPTION create_task: {e}")
-            return {"status": False, "detail": "Something went wrong.."}
-
-
 ######################################################################################
 #   W tej funkcji jest tak, to co chcemy updejtnąć w DB wysyłamy w {"update" : list  #
 #   to co chcemy usunąć wysyłamy w {"remove":list                                    #
