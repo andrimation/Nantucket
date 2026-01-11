@@ -58,6 +58,7 @@ def set_user_new_password(db: Session, user: User, new_Password: str):
     try:
         new_hashed = hash_password(new_Password)
         user.password_hash = new_hashed
+        db.add(user)
         return True
     except Exception as e:
         print("EXCEPTION set_user_new_password ",e)
