@@ -81,7 +81,9 @@ info z binance o wszystkich parach +
 ( bo np to będzie git dla maili, ale np dla wyszukiwania usera czy cos już nie )
 - dodać stronę że sukces zakupu ! ( przenieść po prostu na stronę settings ? )
 - wyśrodkować register page
-
+- dodać info czy jakiś task sie wykonał ( jeśli task się nie wykonał, to oznaczamy taska jako failed - task jest
+    - dodać do taska też pole na treść errora!
+    - dodać zapisywanie powodu faila do bazy danych !
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -90,18 +92,12 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - dodać info czy jakiś task sie wykonał ( jeśli task się nie wykonał, to oznaczamy taska jako failed - task jest
-        - dodać do taska też pole na treść errora!
-        - dodać zapisywanie powodu faila do bazy danych !
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
 
         - ukryć ID taska
         - informacje o licencji i o ryzyku przy zakładaniu konta i przy opłacie subskrypcji !
-
-          usuwany z bota i trafia do zakładki failed tasks, gdzie user może sprawdzić jego ustawienia i powód failu )
-          - na początek dajemy po prostu info jeśli task jest failed
 
         - wszystko na angielski
 
