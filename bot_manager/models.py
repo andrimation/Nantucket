@@ -18,6 +18,7 @@ class TaskPayload(BaseModel):
     id: int
     owner_id: int
     pair: str
+    status: str
     coin_amount_to_sell: Decimal
     coin_amount_to_buy_in_trade_currency: Decimal
     coin_buy_or_sell_price: Decimal
@@ -44,6 +45,7 @@ class TaskList(BaseModel):
 class TaskResponseLight(BaseModel):
     id: int
     pair: str
+    status: str
     coin_amount_to_sell: Decimal
     coin_amount_to_buy_in_trade_currency: Decimal
     coin_buy_or_sell_price: Decimal

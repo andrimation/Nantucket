@@ -92,6 +92,8 @@ class Task(Base):
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     owner = relationship("User", back_populates="tasks")
 
+    status = Column(String,nullable=False,server_default=expression.text("'active'"))
+
     pair = Column(String, unique=False,index=True,nullable=False)
     coin_amount_to_sell = Column(Numeric(30, 18), nullable=False)
     coin_amount_to_buy_in_trade_currency = Column(Numeric(18, 8), nullable=False)
@@ -118,6 +120,7 @@ class Task(Base):
 
 class CreateTaskReq(BaseModel):
     pair: str
+    status: str
     coin_amount_to_sell: Decimal
     coin_amount_to_buy_in_trade_currency: Decimal
     coin_buy_or_sell_price: Decimal
@@ -160,6 +163,7 @@ class TaskUpdateRemoveRequest(BaseModel):
 class TaskResponseLight(BaseModel):
     id: int
     pair: str
+    status: str
     coin_amount_to_sell: Decimal
     coin_amount_to_buy_in_trade_currency: Decimal
     coin_buy_or_sell_price: Decimal

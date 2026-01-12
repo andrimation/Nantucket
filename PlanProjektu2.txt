@@ -79,6 +79,8 @@ info z binance o wszystkich parach +
 
 - rozwiązać problem synchroniczności bazy danych w asynchronicznych callach - background task i obczaic inne sposoby gdzie się da !!
 ( bo np to będzie git dla maili, ale np dla wyszukiwania usera czy cos już nie )
+- dodać stronę że sukces zakupu ! ( przenieść po prostu na stronę settings ? )
+- wyśrodkować register page
 
 #########################
 
@@ -88,28 +90,23 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - dodać stronę że sukces zakupu ! ( przenieść po prostu na stronę settings ? )
-    - wyśrodkować register page
+    - dodać info czy jakiś task sie wykonał ( jeśli task się nie wykonał, to oznaczamy taska jako failed - task jest
 
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
 
-
         - ukryć ID taska
         - informacje o licencji i o ryzyku przy zakładaniu konta i przy opłacie subskrypcji !
-        - Zrobić graf który będzie rysował pozycję sell i buy itp na jakimś wykresie
-        - dodać info czy jakiś task sie wykonał ( jeśli task się nie wykonał, to oznaczamy taska jako failed - task jest
+
           usuwany z bota i trafia do zakładki failed tasks, gdzie user może sprawdzić jego ustawienia i powód failu )
           - na początek dajemy po prostu info jeśli task jest failed
+
         - wszystko na angielski
 
         - Zrobić coś zeby stworzyć 100,200,300,500 1000 userów, każdy po 25 tasków i zobaczyć jak serwer to ciągnie.
         - Zrobić statystykę zleceń binance w ciągu minuty - żeby móc śledzić na bieżąco jak wygląda zbliżanie się do
           granicy zablokowania przez binance
-
-        - dodać stronę owned coins
-        - dodać stronę stats
 
         - Wszystkie funkcje - włacznie z tymi db wsadzić w try except i robić printa exception - z dodaniem "EXCEPTION na początku"
           except Exception as e:
@@ -123,13 +120,13 @@ W TRAKCIE :
             print("EXCEPTION set_user_new_password ",e)
             return False
 
-
         - UWAGA PLIK Z LOGAMI ciągle rośnie ! może zapełnic dysk ! USTAWIĆ LIMIT SIZE LOGÓW !
 
         - zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
 
         - zrobić testy takie, że robić screeny co userzy mają zapisane, jakie stany tasków itp - i resetować serwer i sprawdzać czy w
           db wszystko dobrze siedzi
+
 
 
     użyć networks pomiędzy kontenerami
@@ -139,8 +136,13 @@ W TRAKCIE :
 
     - zamiast ID taska, dodać status taska - czy jest active, czy cooldown, czy error czy coś innego
 
+    - dodać stronę owned coins
+    - dodać stronę stats
+
     - dodać kolejkę zleceń na binance - zrobić żeby SELL miały priorytet przed buy jeśli istnieje ryzyko zbliżenia
       się do limitu ( w ogóle zawsze niech SELL ma priorytet )
+
+    - Zrobić graf który będzie rysował pozycję sell i buy itp na jakimś wykresie
 
     - dodać info że po opłaceniu może być konieczne wylogowanie i zalogowanie - albo kliknięcie buttona start bot
 
@@ -206,6 +208,8 @@ W TRAKCIE :
     - dodać możliwość robienia tasków, które będą miały szersze widełki im
 
     - PROBLEM limitów requestów api BINANCE - jak będzie więcej userów i więcej tasków to zaczynamy mieć problemy
+
+    - powiadomoenia telegram
 
 #### BACKLOG: ####
 

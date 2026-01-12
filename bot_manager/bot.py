@@ -44,7 +44,7 @@ class NantucketBot:
                 tasks_snapshot = self.tasks.copy()
 
             for task in tasks_snapshot:
-                if not task.stop_task:
+                if not task.stop_task and task.status == "active":
                     if task.pair in prices_snapshot.keys():
                         await self.execute_trade_logic(task,prices_snapshot)
                 else:
@@ -322,6 +322,7 @@ class NantucketBot:
                         taskRequest.id,
                         taskRequest.owner_id,
                         taskRequest.pair,
+                        taskRequest.status,
                         taskRequest.coin_amount_to_sell,
                         taskRequest.coin_buy_or_sell_price,
                         taskRequest.minimum_profit_percentage,
@@ -354,6 +355,7 @@ class NantucketBot:
                     taskRequest.id,
                     taskRequest.owner_id,
                     taskRequest.pair,
+                    taskRequest.status,
                     taskRequest.coin_amount_to_sell,
                     taskRequest.coin_buy_or_sell_price,
                     taskRequest.minimum_profit_percentage,
