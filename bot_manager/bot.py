@@ -202,7 +202,7 @@ class NantucketBot:
 
                 except Exception as e:
                     stopLossTask.status = "failed"
-                    stopLossTask.task_fail_reason = e
+                    stopLossTask.task_fail_reason = e.__str__()
                     self.tasks_to_update.add(stopLossTask)
 
         except Exception as e:
