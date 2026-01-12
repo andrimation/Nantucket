@@ -201,12 +201,13 @@ class NantucketBot:
                                 self.tasks_to_update.add(stopLossTask)
 
                 except Exception as e:
-                    stopLossTask.status = "failed"
-                    stopLossTask.task_fail_reason = e.__str__()
-                    self.tasks_to_update.add(stopLossTask)
+                    pass
 
         except Exception as e:
             print("execute_trade_logic ",e)
+            stopLossTask.status = "failed"
+            stopLossTask.task_fail_reason = e.__str__()
+            self.tasks_to_update.add(stopLossTask)
 
     def get_lot_filters(self, symbol):
         try:
