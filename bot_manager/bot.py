@@ -270,16 +270,14 @@ class NantucketBot:
         )
 
     def _place_sell_market_order_sync(self,symbol, quantity):
-        try:
-            order = self.binanceApiClient.create_order(
-                symbol=symbol,
-                side=SIDE_SELL,
-                type=ORDER_TYPE_MARKET,
-                quantity=quantity
-            )
-            return True, order
-        except Exception as e:
-            print("_place_sell_market_order_sync ",e)
+        order = self.binanceApiClient.create_order(
+            symbol=symbol,
+            side=SIDE_SELL,
+            type=ORDER_TYPE_MARKET,
+            quantity=quantity
+        )
+        return True, order
+
 
 
     async def place_buy_market_order_for_usdc_amount_2(self, symbol, usdc_amount):
@@ -292,19 +290,17 @@ class NantucketBot:
         )
 
     def _place_buy_market_order_sync(self, symbol, usdc_amount):
-        try:
-            precision = self.get_quote_asset_precision_from_cache(symbol)
-            rounded_usdc = round(float(usdc_amount), precision)
+        precision = self.get_quote_asset_precision_from_cache(symbol)
+        rounded_usdc = round(float(usdc_amount), precision)
 
-            order = self.binanceApiClient.create_order(
-                symbol=symbol,
-                side=SIDE_BUY,
-                type=ORDER_TYPE_MARKET,
-                quoteOrderQty=str(rounded_usdc)
-            )
-            return True, order
-        except Exception as e:
-            print("_place_buy_market_order_sync ",e)
+        order = self.binanceApiClient.create_order(
+            symbol=symbol,
+            side=SIDE_BUY,
+            type=ORDER_TYPE_MARKET,
+            quoteOrderQty=str(rounded_usdc)
+        )
+        return True, order
+
 
 
     #  Nie robić circular dependency tylko stworzyć interfejs do komunikacji między botem a managerem !
