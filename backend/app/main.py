@@ -557,12 +557,11 @@ async def get_user_tasks_light(db: Session = Depends(get_db), user=Depends(get_c
                 },
                 timeout=3.0
             )
-            # print("resp,",tasks.json())
+            print("resp,",tasks.json())
             return tasks.json()
     except Exception as e:
         print(e)
 
-    print(tasks)
     return tasks
 
 @app.get("/all_bots_start_tasks_request", response_model=TaskListResponse)
