@@ -557,7 +557,6 @@ async def get_user_tasks_light(db: Session = Depends(get_db), user=Depends(get_c
                 },
                 timeout=3.0
             )
-            print("resp,",tasks.json())
             return tasks.json()
     except Exception as e:
         print(e)

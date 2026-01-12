@@ -65,7 +65,6 @@ class StopLossTask:
         self.triggerBuyOrSell = False
         self.stop_task = False
 
-        self.task_fail_reason = ""
         # triggerBuyOrSell: bool
         # coolDownStoper: int
 
