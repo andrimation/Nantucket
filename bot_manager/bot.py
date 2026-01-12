@@ -136,6 +136,11 @@ class NantucketBot:
         step_size = lot['stepSize']
         return step_size
 
+    def fail_task(self, task, e):
+        task.status = "failed"
+        task.task_fail_reason = str(e)
+        self.tasks_to_update.add(task)
+
     async def execute_trade_logic(self,stopLossTask,in_prices_snapshot):
         try:
             prices_snapshot = in_prices_snapshot
@@ -144,10 +149,13 @@ class NantucketBot:
             stopLossTask.CheckIfSellOrBuyTrigger()
 
             if stopLossTask.triggerBuyOrSell == True:
-                try:
                     if stopLossTask.sell_or_buy == "SELL":
                         qty_str = self.format_quantity_for_symbol(stopLossTask.pair,stopLossTask.coin_amount_to_sell)
-                        result = await self.place_sell_market_order(stopLossTask.pair, qty_str)
+                        try:
+                            result = await self.place_sell_market_order(stopLossTask.pair, qty_str)
+                        except Exception as e:
+                            self.fail_task(stopLossTask,e)
+                            return
                         if result[0] == True:
                             # self.log_sell_order(result[1], stopLossTask)
                             response = result[1]
@@ -165,17 +173,23 @@ class NantucketBot:
 
                                 stopLossTask.ChangeTaskToBuy(sellPrice, real_quote)
                                 self.tasks_to_update.add(stopLossTask)
+                        else:
+                            self.fail_task(stopLossTask, "result[0] is false !")
+                            return
 
                     elif stopLossTask.sell_or_buy == "BUY":
                         # Dwie próby zakupu
-                            # 1 Próba zakupu
                             try:
-                                result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,stopLossTask.coin_amount_to_buy_in_trade_currency)
-
+                                try:
+                                    # 1 Próba zakupu
+                                    result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,stopLossTask.coin_amount_to_buy_in_trade_currency)
+                                except:
+                                # 2 Próba zakupu z odjęciem fee - jeśli jest ten rzadki przypadek ze pobiera fee w USDC przy zakupie
+                                    buy_amount_minus_fee = stopLossTask.coin_amount_to_buy_in_trade_currency - (stopLossTask.coin_amount_to_buy_in_trade_currency * 0.0015)
+                                    result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,buy_amount_minus_fee)
                             except Exception as e:
-                            # 2 Próba zakupu z odjęciem fee - jeśli jest ten rzadki przypadek ze pobiera fee w USDC przy zakupie
-                                buy_amount_minus_fee = stopLossTask.coin_amount_to_buy_in_trade_currency - (stopLossTask.coin_amount_to_buy_in_trade_currency * 0.0015)
-                                result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,buy_amount_minus_fee)
+                                self.fail_task(stopLossTask,e)
+                                return
 
                             if result[0] == True:
                                 response = result[1]
@@ -199,15 +213,13 @@ class NantucketBot:
 
                                 stopLossTask.ChangeTaskToSell(buyPrice, net_qty)
                                 self.tasks_to_update.add(stopLossTask)
-
-                except Exception as e:
-                    pass
+                            else:
+                                self.fail_task(stopLossTask, "result[0] is false !")
+                                return
 
         except Exception as e:
             print("execute_trade_logic ",e)
-            stopLossTask.status = "failed"
-            stopLossTask.task_fail_reason = e.__str__()
-            self.tasks_to_update.add(stopLossTask)
+
 
     def get_lot_filters(self, symbol):
         try:
