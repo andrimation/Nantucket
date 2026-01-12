@@ -93,7 +93,7 @@ class Task(Base):
     owner = relationship("User", back_populates="tasks")
 
     status = Column(String,nullable=False,server_default=expression.text("'active'"))
-    last_fail_reason = Column(String,nullable=False,server_default=expression.text("''"))
+    task_fail_reason = Column(String,nullable=False,server_default=expression.text("''"))
 
     pair = Column(String, unique=False,index=True,nullable=False)
     coin_amount_to_sell = Column(Numeric(30, 18), nullable=False)
