@@ -47,12 +47,12 @@ class TaskResponseLight(BaseModel):
     id: int
     pair: str
     status: str
+    task_fail_reason: str
     coin_amount_to_sell: Decimal
     coin_amount_to_buy_in_trade_currency: Decimal
     coin_buy_or_sell_price: Decimal
     current_profit_percentage: float
     current_trailing_level: int
-    task_fail_reason: str
 
     sell_or_buy: str
     if_one_sell: bool
