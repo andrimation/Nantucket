@@ -207,6 +207,7 @@ class BotsManager:
             owner_id=task.owner_id,
             pair=task.pair,
             status= task.status,
+            task_fail_reason=task.task_fail_reason,
             coin_amount_to_sell=Decimal(str(task.coin_amount_to_sell)),
             coin_amount_to_buy_in_trade_currency=Decimal(str(task.coin_amount_to_buy_in_trade_currency)),
             coin_buy_or_sell_price=Decimal(str(task.coin_buy_or_sell_price)),

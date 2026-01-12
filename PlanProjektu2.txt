@@ -92,6 +92,7 @@ W TRAKCIE :
 
     - dodać info czy jakiś task sie wykonał ( jeśli task się nie wykonał, to oznaczamy taska jako failed - task jest
         - dodać do taska też pole na treść errora!
+        - dodać zapisywanie powodu faila do bazy danych !
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
@@ -105,6 +106,11 @@ W TRAKCIE :
         - wszystko na angielski
 
         - Zrobić coś zeby stworzyć 100,200,300,500 1000 userów, każdy po 25 tasków i zobaczyć jak serwer to ciągnie.
+            - niech testowi userzy w losowych momentach wykonują losowe akcje - próbują sprzedać, kupić, i nie rodzą się z taskami
+            - tylko losowo je próbują dodać ( nawet jeśli już niemoga - to dorzucamy w backendzie )
+            - jakoś printować statystyki tych userów.
+
+
         - Zrobić statystykę zleceń binance w ciągu minuty - żeby móc śledzić na bieżąco jak wygląda zbliżanie się do
           granicy zablokowania przez binance
 

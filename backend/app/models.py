@@ -93,6 +93,7 @@ class Task(Base):
     owner = relationship("User", back_populates="tasks")
 
     status = Column(String,nullable=False,server_default=expression.text("'active'"))
+    last_fail_reason = Column(String,nullable=False,server_default=expression.text("''"))
 
     pair = Column(String, unique=False,index=True,nullable=False)
     coin_amount_to_sell = Column(Numeric(30, 18), nullable=False)
@@ -121,6 +122,7 @@ class Task(Base):
 class CreateTaskReq(BaseModel):
     pair: str
     status: str
+    task_fail_reason: str
     coin_amount_to_sell: Decimal
     coin_amount_to_buy_in_trade_currency: Decimal
     coin_buy_or_sell_price: Decimal

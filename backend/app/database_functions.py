@@ -175,6 +175,7 @@ def update_existing_task(inTask: CreateTaskReq,existingTask: Task, db: Session):
 
     set_if_not_none("pair", inTask.pair)
     set_if_not_none("status", inTask.status)
+    set_if_not_none("task_fail_reason", inTask.task_fail_reason)
     set_if_not_none("coin_amount_to_sell", inTask.coin_amount_to_sell)
     set_if_not_none("coin_amount_to_buy_in_trade_currency", inTask.coin_amount_to_buy_in_trade_currency)
     set_if_not_none("coin_buy_or_sell_price", inTask.coin_buy_or_sell_price)

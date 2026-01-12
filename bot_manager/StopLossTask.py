@@ -20,6 +20,7 @@ class StopLossTask:
                  ownerUserId,
                  pairToTrack,
                  status,
+                 task_fail_reason,
                  coinAmountToSell,
                  coinBuyOrSellPrice,
                  minimumProfitPercentage,
@@ -40,6 +41,7 @@ class StopLossTask:
         self.owner_id = ownerUserId
         self.pair = pairToTrack
         self.status = status
+        self.task_fail_reason = task_fail_reason
         self.coin_amount_to_sell = coinAmountToSell
         self.coin_amount_to_buy_in_trade_currency = coin_amount_to_buy_in_trade_currency
         self.coin_buy_or_sell_price = coinBuyOrSellPrice
