@@ -91,7 +91,7 @@ W TRAKCIE :
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
     - dodać info czy jakiś task sie wykonał ( jeśli task się nie wykonał, to oznaczamy taska jako failed - task jest
-
+        - dodać do taska też pole na treść errora!
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:

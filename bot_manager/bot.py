@@ -144,10 +144,10 @@ class NantucketBot:
             stopLossTask.CheckIfSellOrBuyTrigger()
 
             if stopLossTask.triggerBuyOrSell == True:
-                if stopLossTask.sell_or_buy == "SELL":
-                    qty_str = self.format_quantity_for_symbol(stopLossTask.pair,stopLossTask.coin_amount_to_sell)
-                    result = await self.place_sell_market_order(stopLossTask.pair, qty_str)
-                    if result is not None:
+                try:
+                    if stopLossTask.sell_or_buy == "SELL":
+                        qty_str = self.format_quantity_for_symbol(stopLossTask.pair,stopLossTask.coin_amount_to_sell)
+                        result = await self.place_sell_market_order(stopLossTask.pair, qty_str)
                         if result[0] == True:
                             # self.log_sell_order(result[1], stopLossTask)
                             response = result[1]
@@ -166,27 +166,17 @@ class NantucketBot:
                                 stopLossTask.ChangeTaskToBuy(sellPrice, real_quote)
                                 self.tasks_to_update.add(stopLossTask)
 
-                            else:
-                                stopLossTask.stop_task = True
-                                self.tasks_to_remove.add(stopLossTask)
-                        else:
-                            stopLossTask.triggerBuyOrSell = False
-                    else:
-                        stopLossTask.triggerBuyOrSell = False
+                    elif stopLossTask.sell_or_buy == "BUY":
+                        # Dwie próby zakupu
+                            # 1 Próba zakupu
+                            try:
+                                result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,stopLossTask.coin_amount_to_buy_in_trade_currency)
 
-                elif stopLossTask.sell_or_buy == "BUY":
-                    # Dwie próby zakupu
-                    try:
-                        # 1 Próba zakupu
-                        try:
-                            result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,stopLossTask.coin_amount_to_buy_in_trade_currency)
+                            except Exception as e:
+                            # 2 Próba zakupu z odjęciem fee - jeśli jest ten rzadki przypadek ze pobiera fee w USDC przy zakupie
+                                buy_amount_minus_fee = stopLossTask.coin_amount_to_buy_in_trade_currency - (stopLossTask.coin_amount_to_buy_in_trade_currency * 0.0015)
+                                result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,buy_amount_minus_fee)
 
-                        except Exception as e:
-                        # 2 Próba zakupu z odjęciem fee - jeśli jest ten rzadki przypadek ze pobiera fee w USDC przy zakupie
-                            buy_amount_minus_fee = stopLossTask.coin_amount_to_buy_in_trade_currency - (stopLossTask.coin_amount_to_buy_in_trade_currency * 0.0015)
-                            result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,buy_amount_minus_fee)
-
-                        if result is not None:
                             if result[0] == True:
                                 response = result[1]
                                 buyPrice = float(response["fills"][0]["price"])
@@ -209,13 +199,11 @@ class NantucketBot:
 
                                 stopLossTask.ChangeTaskToSell(buyPrice, net_qty)
                                 self.tasks_to_update.add(stopLossTask)
-                            else:
-                                stopLossTask.triggerBuyOrSell = False
 
-                    # Próba zakupu się nie powiodła. Zwrócić info do UI i zpauzować task
-                    except Exception as e:
-                        print("execute_trade_logic BUY", e)
-                        pass
+                except Exception as e:
+                    stopLossTask.status = "failed"
+                    stopLossTask.task_fail_reason = e
+                    self.tasks_to_update.add(stopLossTask)
 
         except Exception as e:
             print("execute_trade_logic ",e)
