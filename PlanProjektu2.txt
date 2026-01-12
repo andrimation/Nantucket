@@ -105,6 +105,7 @@ W TRAKCIE :
             - niech testowi userzy w losowych momentach wykonują losowe akcje - próbują sprzedać, kupić, i nie rodzą się z taskami
             - tylko losowo je próbują dodać ( nawet jeśli już niemoga - to dorzucamy w backendzie )
             - jakoś printować statystyki tych userów.
+            - musi byc też symulacja pobierania danych przez browsery !
 
 
         - Zrobić statystykę zleceń binance w ciągu minuty - żeby móc śledzić na bieżąco jak wygląda zbliżanie się do
