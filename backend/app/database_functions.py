@@ -141,6 +141,7 @@ def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
     task = Task(
         owner_id=user.id,
         pair=req.pair.upper().strip(),
+        task_fail_reason=req.task_fail_reason,
         coin_amount_to_sell=req.coin_amount_to_sell,
         coin_amount_to_buy_in_trade_currency=req.coin_amount_to_buy_in_trade_currency,
         coin_buy_or_sell_price=req.coin_buy_or_sell_price,
