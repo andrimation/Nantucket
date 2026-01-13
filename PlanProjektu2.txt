@@ -106,7 +106,9 @@ W TRAKCIE :
             - tylko losowo je próbują dodać ( nawet jeśli już niemoga - to dorzucamy w backendzie )
             - jakoś printować statystyki tych userów.
             - musi byc też symulacja pobierania danych przez browsery !
-
+            - musi być czas kiedy user np jest caly czas offline i caly czas online
+            - dodac aktywowanie konta i klucze api jak sztuczny user
+            - dodac
 
         - Zrobić statystykę zleceń binance w ciągu minuty - żeby móc śledzić na bieżąco jak wygląda zbliżanie się do
           granicy zablokowania przez binance
@@ -136,6 +138,8 @@ W TRAKCIE :
                       internal_net:
                         driver: bridge
                         internal: true
+
+    - dodać logowanie - google, apple i github.
 
     - zamiast ID taska, dodać status taska - czy jest active, czy cooldown, czy error czy coś innego
 

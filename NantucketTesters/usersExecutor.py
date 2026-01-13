@@ -1,0 +1,86 @@
+import threading
+import time
+import os
+from NantucketTestClass import NantucketTestUser
+
+USERS_FILE = "users.txt"
+TARGET_USERS = 1000
+PASSWORD = "Kiszka667@"
+
+# -------------------------------
+# Helpers
+# -------------------------------
+
+def load_users():
+    users = []
+    if not os.path.exists(USERS_FILE):
+        return users
+
+    with open(USERS_FILE, "r") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            username,email,password = line.split(",")
+            users.append((username,email,password))
+    return users
+
+
+def save_user(username, email, password):
+    with open(USERS_FILE, "a") as f:
+        f.write(f"{username},{email},{password}\n")
+
+
+def format_user(n):
+    num = f"{n:04d}"
+    username = f"{num}_test"
+    email = f"{num}@o2.pl"
+    return username, email, PASSWORD
+
+
+# -------------------------------
+# Main
+# -------------------------------
+
+print("Loading existing users...")
+existing = load_users()
+existing_count = len(existing)
+
+print(f"Found {existing_count} users")
+
+# Create missing users
+if existing_count < TARGET_USERS:
+    print("Creating missing users...")
+    for i in range(existing_count + 1, TARGET_USERS + 1):
+        username, email, password = format_user(i)
+        save_user(username, email, password)
+        existing.append((username,email,password))
+
+print(f"Total users ready: {len(existing)}")
+
+# -------------------------------
+# Start all users
+# -------------------------------
+
+threads = []
+
+def start_user(u):
+    username, email, password = u
+    try:
+        NantucketTestUser(username, password, email)
+    except Exception as e:
+        print(f"[{username}] ERROR: {e}")
+
+print("Starting users...")
+
+for u in existing:
+    t = threading.Thread(target=start_user, args=(u,), daemon=True)
+    t.start()
+    threads.append(t)
+    time.sleep(0.02)   # delikatny throttle, żeby nie zabić API przy starcie
+
+print("All users running.")
+
+# Keep main thread alive forever
+while True:
+    time.sleep(60)

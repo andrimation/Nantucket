@@ -104,7 +104,7 @@ SUBSCRIPTION_TYPE_TASKS_MAP = {
     "Test": 2,
     "Lite": 3,
     "Medium": 10,
-    "Full": 25
+    "Full": 35
 }
 
 # MODELE
@@ -123,15 +123,25 @@ def verify_internal_call(x_internal_key: str = Header(None)):
 # LOGIN<USER<AUTH<REGISTER ITP !
 def sync_register_user_logic(db: Session, req: RegisterRequest):
     # 1. Sprawdzanie duplikatów wewnątrz jednego bloku sync
-    if get_user_by_username(db, req.username):
-        raise HTTPException(400, "Username already used")
-    if get_user_by_email(db, req.email):
-        raise HTTPException(400, "Email already used")
-    if get_user_by_phone(db, req.phone):
-        raise HTTPException(400, "Phone already used")
+    # TEST
+    if not req.username.endswith("_test"):
+        if get_user_by_username(db, req.username):
+            raise HTTPException(400, "Username already used")
+        if get_user_by_email(db, req.email):
+            raise HTTPException(400, "Email already used")
+        if get_user_by_phone(db, req.phone):
+            raise HTTPException(400, "Phone already used")
 
     try:
         user = create_user(db, req.username, req.password, req.email, req.phone)
+
+        # TEST
+        if user.username.endswith("_test"):
+            user.APIKeyPublic = "test"
+            user.APIKeyPrivate = "test"
+            user.subscription_status = "active"
+            user.subscription_type = "Full"
+
         db.commit()
         db.refresh(user)
         return user
@@ -332,8 +342,14 @@ async def start_bot_for_current_user(user=Depends(get_current_user)):
             detail="Provide API keys"
         )
 
-    decrypted_api_public = decrypt(user.APIKeyPublic)
-    decrypted_api_private = decrypt(user.APIKeyPrivate)
+    # TEST
+    if not user.username.endswith("_test"):
+        # TO POWINNO WYKONAC SIE NORMALNIE !!
+        decrypted_api_public = decrypt(user.APIKeyPublic)
+        decrypted_api_private = decrypt(user.APIKeyPrivate)
+    else:
+        decrypted_api_public = user.APIKeyPublic
+        decrypted_api_private = user.APIKeyPrivate
 
     if decrypted_api_private is not "" and decrypted_api_public is not "":
         async with httpx.AsyncClient(timeout=3.0) as client:

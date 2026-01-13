@@ -6,6 +6,7 @@ from binance.enums import *
 from StopLossTask import StopLossTask
 from models import TaskPayload
 from decimal import Decimal, ROUND_DOWN
+import random
 import time
 
 class NantucketBot:
@@ -17,6 +18,10 @@ class NantucketBot:
         self.tasks_to_remove = set()
         self.tasks_to_update = set()
         self._tasks_lock = asyncio.Lock()
+
+        # TEST - REMOVE IN PRODUCTION
+        self.apiKey = inAPIKey
+        self.apiSecretKey = inAPISecret
 
         self.binanceApiClient = Client(inAPIKey, inAPISecret)
         self.time_offset_stopper = time.time()
@@ -46,7 +51,10 @@ class NantucketBot:
             for task in tasks_snapshot:
                 if not task.stop_task and task.status == "active":
                     if task.pair in prices_snapshot.keys():
-                        await self.execute_trade_logic(task,prices_snapshot)
+                        if self.apiKey != "test":
+                            await self.execute_trade_logic(task,prices_snapshot)
+                        else:
+                            await self.execute_trade_logic_test(task, prices_snapshot)
                 else:
                     pass
 
@@ -219,6 +227,33 @@ class NantucketBot:
 
         except Exception as e:
             print("execute_trade_logic ",e)
+
+    async def execute_trade_logic_test(self,stopLossTask,in_prices_snapshot):
+        try:
+            prices_snapshot = in_prices_snapshot
+            stopLossTask.CountCurrentProfitPercentage(float(prices_snapshot[stopLossTask.pair]))
+            stopLossTask.SetTrailingLevel()
+            stopLossTask.CheckIfSellOrBuyTrigger()
+
+            if stopLossTask.triggerBuyOrSell == True:
+                randomNum = random.randint(0, 100)
+                if stopLossTask.sell_or_buy == "SELL":
+                    if randomNum < 80:
+                        stopLossTask.ChangeTaskToBuy(float(prices_snapshot[stopLossTask.pair]), 20)
+                        self.tasks_to_update.add(stopLossTask)
+                    else:
+                        self.tasks_to_remove.add(stopLossTask)
+                        return
+                elif stopLossTask.sell_or_buy == "BUY":
+                    if randomNum < 80:
+                        stopLossTask.ChangeTaskToSell(float(prices_snapshot[stopLossTask.pair]), 20)
+                        self.tasks_to_update.add(stopLossTask)
+                    else:
+                        self.tasks_to_remove.add(stopLossTask)
+                        return
+
+        except Exception as e:
+            print("execute_trade_logic_test",e)
 
 
     def get_lot_filters(self, symbol):
