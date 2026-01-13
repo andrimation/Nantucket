@@ -5,7 +5,7 @@ import time
 from BinancePrices import get_random_usd_pair_price
 from datetime import datetime, timedelta, UTC
 
-BASE = "https://nantucket.com.pl/api/"
+BASE = "https://nantucket.com.pl/api"
 
 class NantucketTestUser:
 
@@ -25,7 +25,16 @@ class NantucketTestUser:
 
     def login_or_register(self,username, password,email):
         phone = username.split("_")[0]
-        r = requests.post(f"{BASE}/login", json={"username": username,"password": password})
+        r = requests.post(
+            f"{BASE}/login",
+            data={
+                "username": username,
+                "password": password
+            }
+        )
+
+        # LOGOWANIE TEZ WYMAGA XFORM !! użyc data zamiast json !!
+
         if r.status_code == 200:
             self.token = r.json()["access_token"]
             return
