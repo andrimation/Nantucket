@@ -141,6 +141,7 @@ def sync_register_user_logic(db: Session, req: RegisterRequest):
             user.APIKeyPrivate = "test"
             user.subscription_status = "active"
             user.subscription_type = "Full"
+            user.is_active = True
 
         db.commit()
         db.refresh(user)

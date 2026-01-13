@@ -24,7 +24,7 @@ class NantucketTestUser:
         self.start_user_execute_loop()
 
     def login_or_register(self,username, password,email):
-        phone = "692"
+        phone = username.split("_")[0]
         r = requests.post(f"{BASE}/login", json={"username": username,"password": password})
         if r.status_code == 200:
             self.token = r.json()["access_token"]
