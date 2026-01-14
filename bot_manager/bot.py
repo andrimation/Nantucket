@@ -8,7 +8,7 @@ from models import TaskPayload
 from decimal import Decimal, ROUND_DOWN
 import random
 import time
-from manager import ORDER_RATE_COUNTER
+from OrederRateWindowCounterInst import ORDER_RATE_COUNTER
 
 class NantucketBot:
     def __init__(self, owner_id: int,inAPIKey: str, inAPISecret:str,InExchangeInfoCache,InSymbolCache,InEventQueue):

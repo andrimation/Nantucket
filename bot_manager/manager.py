@@ -8,11 +8,8 @@ from binance.enums import *
 from StopLossTask import StopLossTask
 import httpx
 import os
-from OrderRateWindowCounter import OrderRateCounter
 
 INTERNAL_KEY = os.getenv("INTERNAL_KEY")
-
-ORDER_RATE_COUNTER = OrderRateCounter()
 
 class BotsManager:
     def __init__(self):
