@@ -95,7 +95,7 @@ class NantucketTestUser:
         # Jeśli zalogowany → sprawdzaj timeout sesji
         if self.is_logged:
             timeLoggedLeft = now - self.action_time
-            print("Logged time left: ", timedelta(hours=self.timers["logged"]) - timeLoggedLeft)
+            # print("Logged time left: ", timedelta(hours=self.timers["logged"]) - timeLoggedLeft)
             if now - self.action_time >= timedelta(hours=self.timers["logged"]):
                 self.is_logged = False
                 self.timers["logged"] = 0
@@ -105,7 +105,7 @@ class NantucketTestUser:
         # Jeśli NIE zalogowany → sprawdzaj czas offline
         if not self.is_logged:
             timeNotLoggedLeft = now - self.action_time
-            print("Not Logged time left: ", timedelta(hours=self.timers["not_logged"])-timeNotLoggedLeft)
+            # print("Not Logged time left: ", timedelta(hours=self.timers["not_logged"])-timeNotLoggedLeft)
             if now - self.action_time >= timedelta(hours=self.timers["not_logged"]):
                 self.login_or_register(self.username, self.password, self.email)
                 self.timers["not_logged"] = 0
@@ -116,13 +116,19 @@ class NantucketTestUser:
             "Authorization": f"Bearer {self.token}"
         }
         # Get statuses and tasks
-        r = requests.get(f"{BASE}/get_current_user_bot_status", headers=headers)
-        if r.status_code != 200:
+        try:
+            r = requests.get(f"{BASE}/get_current_user_bot_status", headers=headers)
+            if r.status_code != 200:
+                print("get_current_user_bot_status failed ")
+        except:
             print("get_current_user_bot_status failed ")
 
-        r = requests.get(f"{BASE}/get_user_tasks_light", headers=headers)
-        if r.status_code != 200:
-            print("get_ui_tasks_info failed")
+        try:
+            r = requests.get(f"{BASE}/get_user_tasks_light", headers=headers)
+            if r.status_code != 200:
+                print("get_ui_tasks_info failed")
+        except:
+            pass
 
     def create_task(self):
         randomNum = random.randint(0,100)

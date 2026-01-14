@@ -20,6 +20,7 @@ from fastapi.responses import RedirectResponse
 from .auth_functions import create_token,decode_token
 from fastapi import BackgroundTasks
 from fastapi.concurrency import run_in_threadpool
+from .http_client import http_get,http_post
 import os
 
 from .models import (User,
@@ -355,20 +356,19 @@ async def start_bot_for_current_user(user=Depends(get_current_user)):
         decrypted_api_private = user.APIKeyPrivate
 
     if decrypted_api_private is not "" and decrypted_api_public is not "":
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            try:
-                await client.post("http://bot_manager:9001/start_worker_for_user", json={
-                    "id": user.id,
-                    "APIKeyPublic": decrypted_api_public,
-                    "APIKeyPrivate": decrypted_api_private},
-                    headers={
-                          "X-Internal-Key": INTERNAL_KEY
-                    }
-                                  )
-                return {"status": True}
-            except httpx.RequestError as e:
-                print("Bot manager offline:", e)
-                return {"status": False}
+        try:
+            await http_post("http://bot_manager:9001/start_worker_for_user", json={
+                "id": user.id,
+                "APIKeyPublic": decrypted_api_public,
+                "APIKeyPrivate": decrypted_api_private},
+                headers={
+                      "X-Internal-Key": INTERNAL_KEY
+                }
+                              )
+            return {"status": True}
+        except httpx.RequestError as e:
+            print("Bot manager offline:", e)
+            return {"status": False}
 
     return {"status": False}
 
@@ -380,34 +380,32 @@ async def stop_bot_for_user_by_id(user_id: int):
     await stop_bot_for_user(user_id)
 
 async def stop_bot_for_user(user_id:int):
-    async with httpx.AsyncClient(timeout=3.0) as client:
-        try:
-            await client.post(f"http://bot_manager:9001/stop_worker/{user_id}",
-                              headers={
-                                  "X-Internal-Key": INTERNAL_KEY
-                              }
-                            )
-            return {"status": False}
+    try:
+        await http_post(f"http://bot_manager:9001/stop_worker/{user_id}",
+                          headers={
+                              "X-Internal-Key": INTERNAL_KEY
+                          }
+                        )
+        return {"status": False}
 
-        except httpx.RequestError as e:
-            print("Bot manager offline:", e)
-            return {"status": False}
+    except httpx.RequestError as e:
+        print("Bot manager offline:", e)
+        return {"status": False}
 
 async def delete_bot_for_user(user_id:int):
-    async with httpx.AsyncClient(timeout=3.0) as client:
-        try:
-            resp = await client.post(f"http://bot_manager:9001/delete_worker",
-                              json={"user_id": user_id},
-                              headers={
-                                  "X-Internal-Key": INTERNAL_KEY
-                              }
-                            )
-            resp.raise_for_status()
-            return resp.json()
+    try:
+        resp = await http_post(f"http://bot_manager:9001/delete_worker",
+                          json={"user_id": user_id},
+                          headers={
+                              "X-Internal-Key": INTERNAL_KEY
+                          }
+                        )
+        resp.raise_for_status()
+        return resp.json()
 
-        except httpx.RequestError as e:
-            print("Bot manager offline:", e)
-            return {"status": False}
+    except httpx.RequestError as e:
+        print("Bot manager offline:", e)
+        return {"status": False}
 
 async def stop_and_delete_bot(user_id:int):
     await stop_bot_for_user_by_id(user_id)
@@ -415,36 +413,34 @@ async def stop_and_delete_bot(user_id:int):
 
 @app.get("/get_current_user_bot_status")
 async def get_current_user_bot_status(user_id=Depends(get_current_user_id_from_jwt)):
-    async with httpx.AsyncClient(timeout=3.0) as client:
-        try:
-            resp = await client.get(
-                f"http://bot_manager:9001/get_user_bot_status/{user_id}",
-                headers={
-                    "X-Internal-Key": INTERNAL_KEY
-                }
-            )
-            return resp.json()
+    try:
+        resp = await http_get(
+            f"http://bot_manager:9001/get_user_bot_status/{user_id}",
+            headers={
+                "X-Internal-Key": INTERNAL_KEY
+            }
+        )
+        return resp.json()
 
-        except httpx.RequestError:
-            return {"status": False}
+    except httpx.RequestError:
+        return {"status": False}
 
 ################################################# TASKS #################################################
 @app.post("/validate_task_pair")
 async def validate_task_pair(req: Request,user=Depends(get_current_user)):
-    async with httpx.AsyncClient(timeout=3.0) as client:
-        try:
-            answer = await client.post(f"http://bot_manager:9001/check_if_pair_valid",
-                              json= await req.json(),
-                              headers={
-                                  "X-Internal-Key": INTERNAL_KEY
-                              }
-                              )
-            return answer.json()
-        except httpx.RequestError:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="bot_manager unavailable"
-            )
+    try:
+        answer = await http_post(f"http://bot_manager:9001/check_if_pair_valid",
+                          json= await req.json(),
+                          headers={
+                              "X-Internal-Key": INTERNAL_KEY
+                          }
+                          )
+        return answer.json()
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="bot_manager unavailable"
+        )
 
 def Check_if_add_task_possible(db: Session,user: User):
     if user.subscription_type == "Master":
@@ -542,15 +538,14 @@ def update_tasks_sync(db:Session,tasksToUpdate):
 
 async def send_manager_tasks_to_remove_and_update(tasksToRemoveInBot = None,tasksToCreateInBot = None,tasksToUpdateInBot = None,tasksToExecuteInBot = None):
     try:
-        async with httpx.AsyncClient() as client:
-            await client.post(
-                f"http://bot_manager:9001/create_remove_and_update_tasks",
-                json={"create":tasksToCreateInBot,"remove": tasksToRemoveInBot,"update":tasksToUpdateInBot,"execute":tasksToExecuteInBot},
-                headers={
-                    "X-Internal-Key": INTERNAL_KEY
-                },
-                timeout=3.0
-            )
+        await http_post(
+            f"http://bot_manager:9001/create_remove_and_update_tasks",
+            json={"create":tasksToCreateInBot,"remove": tasksToRemoveInBot,"update":tasksToUpdateInBot,"execute":tasksToExecuteInBot},
+            headers={
+                "X-Internal-Key": INTERNAL_KEY
+            },
+            timeout=3.0
+        )
     except Exception as e:
         print(e)
 
@@ -568,15 +563,14 @@ def get_user_tasks(db: Session = Depends(get_db), user=Depends(get_current_user)
 async def get_user_tasks_light(db: Session = Depends(get_db), user_id=Depends(get_current_user_id_from_jwt)):
     tasks = []
     try:
-        async with httpx.AsyncClient() as client:
-            tasks = await client.get(
-                f"http://bot_manager:9001/get_ui_tasks_info/{user_id}",
-                headers={
-                    "X-Internal-Key": INTERNAL_KEY
-                },
-                timeout=3.0
-            )
-            return tasks.json()
+        tasks = await http_get(
+            f"http://bot_manager:9001/get_ui_tasks_info/{user_id}",
+            headers={
+                "X-Internal-Key": INTERNAL_KEY
+            },
+            timeout=3.0
+        )
+        return tasks.json()
     except Exception as e:
         print(e)
 
