@@ -58,6 +58,7 @@ class BotsManager:
                     self.start_worker_for_user(active_user)
                     tasks = await self.request_all_tasks_for_user(active_user.id)
                     await self.create_tasks(tasks)
+                    await asyncio.sleep(0.5)
                 except Exception as e:
                     print("bot manager: start_workers_for_all_active_users - for user ",e)
         except Exception as e:
