@@ -77,7 +77,7 @@ for u in existing:
     t = threading.Thread(target=start_user, args=(u,), daemon=True)
     t.start()
     threads.append(t)
-    time.sleep(0.02)   # delikatny throttle, żeby nie zabić API przy starcie
+    time.sleep(15)   # delikatny throttle, żeby nie zabić API przy starcie
 
 print("All users running.")
 

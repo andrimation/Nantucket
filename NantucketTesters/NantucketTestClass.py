@@ -43,9 +43,11 @@ class NantucketTestUser:
         if r.status_code == 200:
             self.token = r.json()["access_token"]
             return
+        time.sleep(15)
         r = requests.post(f"{BASE}/register", json={"username": username,"password": password,"email": email,"phone": phone})
         if r.status_code != 200:
             raise Exception(f"Register failed: {r.text}")
+        time.sleep(15)
         r = requests.post(f"{BASE}/login", data={ "username": username,"password": password })
         if r.status_code != 200:
             raise Exception("Login failed after register")
@@ -78,7 +80,7 @@ class NantucketTestUser:
             if firstLoop:
                 firstLoop = False
 
-            time.sleep(3)
+            time.sleep(30)
 
     def handle_login_logout(self,first_loop):
         now = datetime.now()
@@ -113,21 +115,13 @@ class NantucketTestUser:
             "Authorization": f"Bearer {self.token}"
         }
         # Get statuses and tasks
-        r = requests.get(f"{BASE}/get_current_user_subscription_status", headers=headers)
-        if r.status_code != 200:
-            print("get_current_user_subscription_status failed ")
-
-        r = requests.get(f"{BASE}/get_current_user_api_keys_status", headers=headers)
-        if r.status_code != 200:
-            print("get_current_user_api_keys_status failed ")
-
         r = requests.get(f"{BASE}/get_current_user_bot_status", headers=headers)
         if r.status_code != 200:
             print("get_current_user_bot_status failed ")
 
         r = requests.get(f"{BASE}/get_user_tasks_light", headers=headers)
         if r.status_code != 200:
-            print("get_ui_tasks_info failed"))
+            print("get_ui_tasks_info failed")
 
     def create_task(self):
         randomNum = random.randint(0,100)
@@ -175,4 +169,4 @@ class NantucketTestUser:
                 }
             )
 
-            print("task create answer: ",r.json())
+            # print("task create answer: ",r.json())

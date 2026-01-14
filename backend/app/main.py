@@ -12,7 +12,7 @@ from passlib.context import CryptContext
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from .APIKeysFunctions import check_if_binance_api_key_correct,decrypt
-from .auth_functions import hash_password,validate_password_strength
+from .auth_functions import hash_password,validate_password_strength,get_current_user_id_from_jwt
 import stripe
 from .email_service import send_activation_email,send_reset_password_email
 from datetime import datetime, UTC
@@ -414,11 +414,11 @@ async def stop_and_delete_bot(user_id:int):
     await delete_bot_for_user(user_id)
 
 @app.get("/get_current_user_bot_status")
-async def get_current_user_bot_status(user=Depends(get_current_user)):
+async def get_current_user_bot_status(user_id=Depends(get_current_user_id_from_jwt)):
     async with httpx.AsyncClient(timeout=3.0) as client:
         try:
             resp = await client.get(
-                f"http://bot_manager:9001/get_user_bot_status/{user.id}",
+                f"http://bot_manager:9001/get_user_bot_status/{user_id}",
                 headers={
                     "X-Internal-Key": INTERNAL_KEY
                 }
@@ -565,12 +565,12 @@ def get_user_tasks(db: Session = Depends(get_db), user=Depends(get_current_user)
     return tasks
 
 @app.get("/get_user_tasks_light", response_model=list[TaskResponseLight])
-async def get_user_tasks_light(db: Session = Depends(get_db), user=Depends(get_current_user)):
+async def get_user_tasks_light(db: Session = Depends(get_db), user_id=Depends(get_current_user_id_from_jwt)):
     tasks = []
     try:
         async with httpx.AsyncClient() as client:
             tasks = await client.get(
-                f"http://bot_manager:9001/get_ui_tasks_info/{user.id}",
+                f"http://bot_manager:9001/get_ui_tasks_info/{user_id}",
                 headers={
                     "X-Internal-Key": INTERNAL_KEY
                 },

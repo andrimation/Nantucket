@@ -108,7 +108,7 @@ W TRAKCIE :
             - musi byc też symulacja pobierania danych przez browsery !
             - musi być czas kiedy user np jest caly czas offline i caly czas online
             - dodac aktywowanie konta i klucze api jak sztuczny user
-            - dodac
+            - dodac ze user losowo postanawia wykonac task
 
         - Zrobić statystykę zleceń binance w ciągu minuty - żeby móc śledzić na bieżąco jak wygląda zbliżanie się do
           granicy zablokowania przez binance
@@ -145,6 +145,11 @@ W TRAKCIE :
 
     - dodać stronę owned coins
     - dodać stronę stats
+
+    - dodac cos takiego ze np user moze zablokowac konto na x dni - ze ustawia bota i nie moze sie zalogowac.
+      - Jesli bedzie chcial sie zalogowac przed terminem,  placi 10Euro
+
+    - panic button - że jeden button sprzedaje wszystkie taski w bocie
 
     - dodać kolejkę zleceń na binance - zrobić żeby SELL miały priorytet przed buy jeśli istnieje ryzyko zbliżenia
       się do limitu ( w ogóle zawsze niech SELL ma priorytet )
