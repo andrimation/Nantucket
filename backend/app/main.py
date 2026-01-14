@@ -157,7 +157,9 @@ def register(req: RegisterRequest, background_tasks: BackgroundTasks,db: Session
 
     try:
         user = sync_register_user_logic( db, req)
-        background_tasks.add_task(send_activation_email,user.email, user.activation_token)
+        # TEST
+        if not user.username.endswith("_test"):
+            background_tasks.add_task(send_activation_email,user.email, user.activation_token)
         return {"status": "registered"}
     except HTTPException as he:
         raise he  # Przekazujemy znane błędy (np. 400 Bad Request)

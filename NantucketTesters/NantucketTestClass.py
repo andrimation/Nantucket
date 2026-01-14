@@ -41,7 +41,7 @@ class NantucketTestUser:
         r = requests.post(f"{BASE}/register", json={"username": username,"password": password,"email": email,"phone": phone})
         if r.status_code != 200:
             raise Exception(f"Register failed: {r.text}")
-        r = requests.post(f"{BASE}/login", json={ "username": username,"password": password })
+        r = requests.post(f"{BASE}/login", data={ "username": username,"password": password })
         if r.status_code != 200:
             raise Exception("Login failed after register")
         else:
@@ -61,7 +61,7 @@ class NantucketTestUser:
         while True:
             # Login/logout
             print("user works")
-            self.handle_login_logout()
+            self.handle_login_logout(firstLoop)
 
             if self.is_logged:
                 # wykonywanie operacji jako zalogowany
