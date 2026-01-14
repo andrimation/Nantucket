@@ -6,8 +6,10 @@ from models import StartBotReq,UpdateReq,TaskPayload,TaskList
 from binance.client import Client
 from binance.enums import *
 from StopLossTask import StopLossTask
+from .http_client import http_get,http_post
 import httpx
 import os
+
 
 INTERNAL_KEY = os.getenv("INTERNAL_KEY")
 
@@ -49,54 +51,74 @@ class BotsManager:
         self.workers[user.id] = bot
 
     async def start_workers_for_all_active_users(self):
-        active_users = await self.request_for_all_active_users()
-        for active_user in active_users:
-            self.start_worker_for_user(active_user)
-            tasks = await self.request_all_tasks_for_user(active_user.id)
-            await self.create_tasks(tasks)
+        try:
+            active_users = await self.request_for_all_active_users()
+            for active_user in active_users:
+                try:
+                    self.start_worker_for_user(active_user)
+                    tasks = await self.request_all_tasks_for_user(active_user.id)
+                    await self.create_tasks(tasks)
+                except Exception as e:
+                    print("bot manager: start_workers_for_all_active_users - for user ",e)
+        except Exception as e:
+            print("bot manager: start_workers_for_all_active_users - whole ", e)
 
     def stop_worker(self, user_id: int):
-        if user_id in self.workers:
-            self.workers[user_id].stop()
-            # del self.workers[user_id]
+        try:
+            if user_id in self.workers:
+                self.workers[user_id].stop()
+                # del self.workers[user_id]
+        except Exception as e:
+            print("bot manager stop_worker ", e)
 
     def delete_worker(self,user_id:int):
-        if user_id in self.workers:
-            # safe stop
-            self.workers[user_id].stop()
-            self.workers[user_id].SelfDestruction()
-            del self.workers[user_id]
+        try:
+            if user_id in self.workers:
+                # safe stop
+                self.workers[user_id].stop()
+                self.workers[user_id].SelfDestruction()
+                del self.workers[user_id]
+        except Exception as e:
+            print("bot manager delete_worker ", e)
 
     def start_event_loop(self):
-        if not self.manager_event_loop_task:
-            self.manager_event_loop_task = asyncio.create_task(self.event_loop())
+        try:
+            if not self.manager_event_loop_task:
+                self.manager_event_loop_task = asyncio.create_task(self.event_loop())
+        except Exception as e:
+            print("bot manager start_event_loop ", e)
 
     async def event_loop(self):
         while True:
-            event = await self.manager_event_queue.get()
-            # print("event:",event)
-            await self.request_update_tasks_in_db(event)
+            try:
+                event = await self.manager_event_queue.get()
+                # print("event:",event)
+                await self.request_update_tasks_in_db(event)
+            except Exception as e:
+                print("bot manager event_loop ", e)
 
     def get_worker_status(self, user_id: int):
-        if user_id in self.workers.keys():
-            worker = self.workers.get(user_id)
-            if worker._running:
-                return {"status":True}
+        try:
+            if user_id in self.workers.keys():
+                worker = self.workers.get(user_id)
+                if worker._running:
+                    return {"status":True}
+                else:
+                    return {"status": False}
             else:
                 return {"status": False}
-        else:
-            return {"status": False}
+        except Exception as e:
+            print("bot manager get_worker_status ", e)
 
     async def request_for_all_active_users(self) -> list[StartBotReq]:
         try:
-            async with httpx.AsyncClient(timeout=5) as client:
-                resp = await client.get("http://backend:8000/get_active_users",
-                                        headers={
-                                            "X-Internal-Key": INTERNAL_KEY
-                                        }
-                                    )
-                resp.raise_for_status()
-                users_data = resp.json()
+            resp = await http_get("http://backend:8000/get_active_users",
+                                    headers={
+                                        "X-Internal-Key": INTERNAL_KEY
+                                    }
+                                )
+            resp.raise_for_status()
+            users_data = resp.json()
 
             active_users: list[StartBotReq] = []
             for u in users_data:
@@ -118,13 +140,17 @@ class BotsManager:
 #### TASKS ####
 
     async def create_tasks(self,inTasksList: list[TaskPayload]):
-        if inTasksList:
-            for task in inTasksList:
-                if task.owner_id in self.workers.keys():
-                    worker = self.workers[task.owner_id]
-                    await worker.CreateNewStopLossTask(task)
+        try:
+            if inTasksList:
+                for task in inTasksList:
+                    if task.owner_id in self.workers.keys():
+                        worker = self.workers[task.owner_id]
+                        await worker.CreateNewStopLossTask(task)
 
-        return {"status": "ok", "count": len(inTasksList)}
+            return {"status": "ok", "count": len(inTasksList)}
+        except Exception as e:
+            print("bot manager: create_tasks:", e)
+            return {"status": "not_ok", "count":0}
 
     async def remove_tasks_from_bots(self,tasksToRemove):
         try:
@@ -160,22 +186,21 @@ class BotsManager:
             print("update_tasks_in_bots ",e)
 
     async def request_all_tasks_for_user(self, user_id:int):
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            try:
-                resp = await client.get(
-                    f"http://backend:8000/all_bots_start_tasks_request",
-                    headers={
-                        "X-Internal-Key": INTERNAL_KEY
-                    }
-                )
-                resp.raise_for_status()
-                data = resp.json()
-                tasksPayloads= [TaskPayload.model_validate(task) for task in data.get("tasks", [])]
-                return tasksPayloads
+        try:
+            resp = await http_get(
+                f"http://backend:8000/all_bots_start_tasks_request",
+                headers={
+                    "X-Internal-Key": INTERNAL_KEY
+                }
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            tasksPayloads= [TaskPayload.model_validate(task) for task in data.get("tasks", [])]
+            return tasksPayloads
 
-            except Exception as e:
-                print(f"all_bots_start_tasks_request error: {e}")
-                return []
+        except Exception as e:
+            print(f"all_bots_start_tasks_request error: {e}")
+            return []
 
     async def request_update_tasks_in_db(self,tasksToUpdate):
         try:
@@ -187,14 +212,13 @@ class BotsManager:
                 "update": [task.model_dump(mode="json") for task in taskPayloadsList],
                 "remove": [task.id for task in tasksToUpdate["remove"]],
             }
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                await client.post(
-                    "http://backend:8000/update_tasks_in_db_from_bot_manager",
-                    json=payload,
-                    headers={
-                        "X-Internal-Key": INTERNAL_KEY
-                    }
-                )
+            await http_post(
+                "http://backend:8000/update_tasks_in_db_from_bot_manager",
+                json=payload,
+                headers={
+                    "X-Internal-Key": INTERNAL_KEY
+                }
+            )
 
         except Exception as e:
             print(f"request_update_tasks_in_db error: {e}")

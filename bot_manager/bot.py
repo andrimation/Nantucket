@@ -105,17 +105,23 @@ class NantucketBot:
             else:
                 return False
         except Exception as e:
-            print("CheckIfBinanceTimeSyncRequired ",e)
+            print("bot: CheckIfBinanceTimeSyncRequired ",e)
 
     async def remove_tasks_by_ids(self,ids_to_remove):
-        async with self._tasks_lock:
-            self.tasks = [task for task in self.tasks if task.id not in ids_to_remove]
+        try:
+            async with self._tasks_lock:
+                self.tasks = [task for task in self.tasks if task.id not in ids_to_remove]
+        except Exception as e:
+            print("bot: remove_tasks_by_ids ",e)
 
     async def execute_tasks_by_ids(self,ids_to_execute):
-        async with self._tasks_lock:
-            for task in self.tasks:
-                if task.id in ids_to_execute:
-                    task.triggerBuyOrSell = True
+        try:
+            async with self._tasks_lock:
+                for task in self.tasks:
+                    if task.id in ids_to_execute:
+                        task.triggerBuyOrSell = True
+        except Exception as e:
+            print("bot: execute_tasks_by_ids ",e)
 
 
     def stop(self):
@@ -125,7 +131,10 @@ class NantucketBot:
             self._loopTask.cancel()
 
     def on_price(self,symbol,price):
-        self.coinsPrices[symbol] = price
+        try:
+            self.coinsPrices[symbol] = price
+        except Exception as e:
+            print("bot: on_price: ",e)
 
     def check_if_tasks_save_time(self):
         if time.time() - self.stoper >= self.save_time:
@@ -135,7 +144,10 @@ class NantucketBot:
             return False
 
     async def put_queue_task(self,data ):
-        await self.event_queue.put(data)
+        try:
+            await self.event_queue.put(data)
+        except Exception as e:
+            print("bot: put_queue_task: ",e)
 
 ######## BOT MAIN LOGIC ######
 
@@ -348,33 +360,36 @@ class NantucketBot:
 
 ####### Tasks Management #######
     async def CreateNewStopLossTask(self,taskRequest: TaskPayload):
-        if taskRequest.pair in self.symbol_cache.keys():
-            priceTickSize = self.GetCoinStepSize(taskRequest.pair)
-            found = any(task.id == taskRequest.id for task in self.tasks)
-            if not found:
-                self.tasks.append(
-                    StopLossTask(
-                        taskRequest.id,
-                        taskRequest.owner_id,
-                        taskRequest.pair,
-                        taskRequest.status,
-                        taskRequest.task_fail_reason,
-                        taskRequest.coin_amount_to_sell,
-                        taskRequest.coin_buy_or_sell_price,
-                        taskRequest.minimum_profit_percentage,
-                        taskRequest.maximum_buy_negative_percentage,
-                        priceTickSize,
-                        taskRequest.if_one_sell,
-                        taskRequest.sell_or_buy,
-                        taskRequest.sell_lock_level_step,
-                        taskRequest.sell_trigger_minus,
-                        taskRequest.sell_start_lock,
-                        taskRequest.buy_lock_level_step,
-                        taskRequest.buy_trigger_minus,
-                        taskRequest.buy_start_lock,
-                        taskRequest.coin_amount_to_buy_in_trade_currency
+        try:
+            if taskRequest.pair in self.symbol_cache.keys():
+                priceTickSize = self.GetCoinStepSize(taskRequest.pair)
+                found = any(task.id == taskRequest.id for task in self.tasks)
+                if not found:
+                    self.tasks.append(
+                        StopLossTask(
+                            taskRequest.id,
+                            taskRequest.owner_id,
+                            taskRequest.pair,
+                            taskRequest.status,
+                            taskRequest.task_fail_reason,
+                            taskRequest.coin_amount_to_sell,
+                            taskRequest.coin_buy_or_sell_price,
+                            taskRequest.minimum_profit_percentage,
+                            taskRequest.maximum_buy_negative_percentage,
+                            priceTickSize,
+                            taskRequest.if_one_sell,
+                            taskRequest.sell_or_buy,
+                            taskRequest.sell_lock_level_step,
+                            taskRequest.sell_trigger_minus,
+                            taskRequest.sell_start_lock,
+                            taskRequest.buy_lock_level_step,
+                            taskRequest.buy_trigger_minus,
+                            taskRequest.buy_start_lock,
+                            taskRequest.coin_amount_to_buy_in_trade_currency
+                        )
                     )
-                )
+        except Exception as e:
+            print("bot: CreateNewStopLossTask: ",e)
 
     async def UpdateExistingStopLossTask(self,taskRequest: TaskPayload,stop_task = None):
         try:
@@ -418,14 +433,17 @@ class NantucketBot:
 
 ###### Self destruction ########
     def SelfDestruction(self):
-        self.coinsPrices = {}
-        self.tasks = []
+        try:
+            self.coinsPrices = {}
+            self.tasks = []
 
-        self.tasks_to_remove = set()
-        self.tasks_to_update = set()
-        self._tasks_lock = asyncio.Lock()
+            self.tasks_to_remove = set()
+            self.tasks_to_update = set()
+            self._tasks_lock = asyncio.Lock()
 
-        self._running = False
-        self._loopTask = None
-        self.stoper = time.time()
-        self.save_time = 3
+            self._running = False
+            self._loopTask = None
+            self.stoper = time.time()
+            self.save_time = 3
+        except Exception as e:
+            print("bot: SelfDestruction: ",e)
