@@ -8,6 +8,7 @@ from models import TaskPayload
 from decimal import Decimal, ROUND_DOWN
 import random
 import time
+from manager import ORDER_RATE_COUNTER
 
 class NantucketBot:
     def __init__(self, owner_id: int,inAPIKey: str, inAPISecret:str,InExchangeInfoCache,InSymbolCache,InEventQueue):
@@ -238,16 +239,18 @@ class NantucketBot:
             if stopLossTask.triggerBuyOrSell == True:
                 randomNum = random.randint(0, 100)
                 if stopLossTask.sell_or_buy == "SELL":
-                    if randomNum < 80:
+                    if randomNum < 98:
                         stopLossTask.ChangeTaskToBuy(float(prices_snapshot[stopLossTask.pair]), 20)
                         self.tasks_to_update.add(stopLossTask)
+                        ORDER_RATE_COUNTER.add()
                     else:
                         self.tasks_to_remove.add(stopLossTask)
                         return
                 elif stopLossTask.sell_or_buy == "BUY":
-                    if randomNum < 80:
+                    if randomNum < 98:
                         stopLossTask.ChangeTaskToSell(float(prices_snapshot[stopLossTask.pair]), 20)
                         self.tasks_to_update.add(stopLossTask)
+                        ORDER_RATE_COUNTER.add()
                     else:
                         self.tasks_to_remove.add(stopLossTask)
                         return

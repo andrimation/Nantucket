@@ -84,6 +84,16 @@ info z binance o wszystkich parach +
 - dodać info czy jakiś task sie wykonał ( jeśli task się nie wykonał, to oznaczamy taska jako failed - task jest
     - dodać do taska też pole na treść errora!
     - dodać zapisywanie powodu faila do bazy danych !
+- UWAGA PLIK Z LOGAMI ciągle rośnie ! może zapełnic dysk ! USTAWIĆ LIMIT SIZE LOGÓW !
+- Zrobić coś zeby stworzyć 100,200,300,500 1000 userów, każdy po 25 tasków i zobaczyć jak serwer to ciągnie.
+    - niech testowi userzy w losowych momentach wykonują losowe akcje - próbują sprzedać, kupić, i nie rodzą się z taskami
+    - tylko losowo je próbują dodać ( nawet jeśli już niemoga - to dorzucamy w backendzie )
+    - jakoś printować statystyki tych userów.
+    - musi byc też symulacja pobierania danych przez browsery !
+    - musi być czas kiedy user np jest caly czas offline i caly czas online
+    - dodac aktywowanie konta i klucze api jak sztuczny user
+    - dodac ze user losowo postanawia wykonac task
+
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -101,15 +111,6 @@ W TRAKCIE :
 
         - wszystko na angielski
 
-        - Zrobić coś zeby stworzyć 100,200,300,500 1000 userów, każdy po 25 tasków i zobaczyć jak serwer to ciągnie.
-            - niech testowi userzy w losowych momentach wykonują losowe akcje - próbują sprzedać, kupić, i nie rodzą się z taskami
-            - tylko losowo je próbują dodać ( nawet jeśli już niemoga - to dorzucamy w backendzie )
-            - jakoś printować statystyki tych userów.
-            - musi byc też symulacja pobierania danych przez browsery !
-            - musi być czas kiedy user np jest caly czas offline i caly czas online
-            - dodac aktywowanie konta i klucze api jak sztuczny user
-            - dodac ze user losowo postanawia wykonac task
-
         - Zrobić statystykę zleceń binance w ciągu minuty - żeby móc śledzić na bieżąco jak wygląda zbliżanie się do
           granicy zablokowania przez binance
 
@@ -125,7 +126,7 @@ W TRAKCIE :
             print("EXCEPTION set_user_new_password ",e)
             return False
 
-        - UWAGA PLIK Z LOGAMI ciągle rośnie ! może zapełnic dysk ! USTAWIĆ LIMIT SIZE LOGÓW !
+        - nagrać film instruktarzowy.
 
         - zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
 

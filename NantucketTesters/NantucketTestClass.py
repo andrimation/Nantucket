@@ -80,7 +80,7 @@ class NantucketTestUser:
             if firstLoop:
                 firstLoop = False
 
-            time.sleep(30)
+            time.sleep(10)
 
     def handle_login_logout(self,first_loop):
         now = datetime.now()
@@ -95,6 +95,7 @@ class NantucketTestUser:
         # Jeśli zalogowany → sprawdzaj timeout sesji
         if self.is_logged:
             timeLoggedLeft = now - self.action_time
+            print("Logged time left: ", timedelta(hours=self.timers["logged"]) - timeLoggedLeft)
             if now - self.action_time >= timedelta(hours=self.timers["logged"]):
                 self.is_logged = False
                 self.timers["logged"] = 0
