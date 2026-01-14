@@ -6,7 +6,7 @@ from models import StartBotReq,UpdateReq,TaskPayload,TaskList
 from binance.client import Client
 from binance.enums import *
 from StopLossTask import StopLossTask
-from .http_client import http_get,http_post
+from http_client import http_get,http_post
 import httpx
 import os
 
