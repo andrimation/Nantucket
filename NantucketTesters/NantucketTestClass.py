@@ -4,8 +4,11 @@ import requests
 import time
 from BinancePrices import get_random_usd_pair_price
 from datetime import datetime, timedelta, UTC
+from TaskSettings import tasksSettings
 
 BASE = "https://nantucket.com.pl/api"
+
+
 
 class NantucketTestUser:
 
@@ -16,12 +19,14 @@ class NantucketTestUser:
         self.token = None
 
         self.login_or_register(self.username,self.password,self.email)
+        self.action_time = datetime.now()
+        self.is_logged = True
 
-        self.is_logged = False
         self.timers = {"logged":0,"not_logged":0}
-        self.action_time = None
+
 
         self.start_user_execute_loop()
+
 
     def login_or_register(self,username, password,email):
         phone = username.split("_")[0]
@@ -49,22 +54,25 @@ class NantucketTestUser:
 
     def set_timers(self,first_loop):
         if first_loop:
-            self.timers["logged"] = random.uniform(0.1, 1.0)
+            self.timers["logged"] = random.uniform(0.1, 0.3)
+            self.timers["not_logged"] = random.uniform(0.1, 0.3)
         else:
             self.timers["logged"] = random.randint(1,12)
-
-        self.timers["not_logged"] = random.randint(1,12)
+            self.timers["not_logged"] = random.randint(1,12)
 
     # Execute Loop
     def start_user_execute_loop(self):
         firstLoop = True
         while True:
             # Login/logout
-            print("user works")
             self.handle_login_logout(firstLoop)
 
+            # wykonywanie operacji jako zalogowany
             if self.is_logged:
-                # wykonywanie operacji jako zalogowany
+                # stały update
+                self.logged_data_update()
+                self.create_task()
+
                 pass
 
             if firstLoop:
@@ -73,26 +81,98 @@ class NantucketTestUser:
             time.sleep(3)
 
     def handle_login_logout(self,first_loop):
-        def handle_login_logout(self):
-            now = datetime.now()
+        now = datetime.now()
 
-            # Jeśli nie ma aktywnych timerów → wylosuj nową sesję
-            if self.timers["logged"] == 0 and self.timers["not_logged"] == 0:
-                self.set_timers()
+        # Jeśli nie ma aktywnych timerów → wylosuj nową sesję
+        if self.timers["logged"] == 0 and self.timers["not_logged"] == 0:
+            self.set_timers(first_loop)
+            self.action_time = now
+            self.is_logged = True
+            return
+
+        # Jeśli zalogowany → sprawdzaj timeout sesji
+        if self.is_logged:
+            timeLoggedLeft = now - self.action_time
+            if now - self.action_time >= timedelta(hours=self.timers["logged"]):
+                self.is_logged = False
+                self.timers["logged"] = 0
                 self.action_time = now
-                return
+            return
 
-            # Jeśli zalogowany → sprawdzaj timeout sesji
-            if self.is_logged:
-                if now - self.action_time >= timedelta(hours=self.timers["logged"]):
-                    self.is_logged = False
-                    self.timers["logged"] = 0
-                    self.action_time = now
-                return
+        # Jeśli NIE zalogowany → sprawdzaj czas offline
+        if not self.is_logged:
+            timeNotLoggedLeft = now - self.action_time
+            print("Not Logged time left: ", timedelta(hours=self.timers["not_logged"])-timeNotLoggedLeft)
+            if now - self.action_time >= timedelta(hours=self.timers["not_logged"]):
+                self.login_or_register(self.username, self.password, self.email)
+                self.timers["not_logged"] = 0
+                self.action_time = now
 
-            # Jeśli NIE zalogowany → sprawdzaj czas offline
-            if not self.is_logged:
-                if now - self.action_time >= timedelta(hours=self.timers["not_logged"]):
-                    self.login_or_register(self.username, self.password, self.email, self.phone)
-                    self.timers["not_logged"] = 0
-                    self.action_time = now
+    def logged_data_update(self):
+        headers = {
+            "Authorization": f"Bearer {self.token}"
+        }
+        # Get statuses and tasks
+        r = requests.get(f"{BASE}/get_current_user_subscription_status", headers=headers)
+        if r.status_code != 200:
+            print("get_current_user_subscription_status failed ")
+
+        r = requests.get(f"{BASE}/get_current_user_api_keys_status", headers=headers)
+        if r.status_code != 200:
+            print("get_current_user_api_keys_status failed ")
+
+        r = requests.get(f"{BASE}/get_current_user_bot_status", headers=headers)
+        if r.status_code != 200:
+            print("get_current_user_bot_status failed ")
+
+        r = requests.get(f"{BASE}/get_user_tasks_light", headers=headers)
+        if r.status_code != 200:
+            print("get_ui_tasks_info failed"))
+
+    def create_task(self):
+        randomNum = random.randint(0,100)
+        if randomNum > 80:
+            pair_price = get_random_usd_pair_price()
+            randomSettings = random.choice(tasksSettings)
+
+            payload = {
+                "create": [
+                    {
+                        "id":0,
+                        "owner_id":0,
+                        "pair": pair_price["symbol"],
+                        "status": "active",
+                        "task_fail_reason": "",
+                        "coin_amount_to_sell": str(randomSettings["coin_amount_to_sell"]),
+                        "coin_amount_to_buy_in_trade_currency": str(randomSettings["coin_amount_to_buy_in_trade_currency"]),
+                        "coin_buy_or_sell_price": pair_price["price"],
+                        "current_profit_percentage": 0,
+                        "minimum_profit_percentage": randomSettings["minimum_profit_percentage"],
+                        "maximum_buy_negative_percentage": randomSettings["maximum_buy_negative_percentage"],
+
+                        "sell_lock_level_step": randomSettings["sell_lock_level_step"],
+                        "sell_trigger_minus": randomSettings["sell_trigger_minus"],
+                        "sell_start_lock": randomSettings["sell_start_lock"],
+
+                        "buy_lock_level_step": randomSettings["buy_lock_level_step"],
+                        "buy_trigger_minus": randomSettings["buy_trigger_minus"],
+                        "buy_start_lock": randomSettings["buy_start_lock"],
+
+                        "sell_or_buy": "SELL",
+                        "if_one_sell": randomSettings["if_one_sell"],
+                        "price_tick_size": "0.01"
+                    }
+                ],
+                "update": [],
+                "execute": [],
+                "remove": []
+            }
+
+            r = requests.post(f"{BASE}/update_tasks_in_db_from_browser",
+                json=payload,
+                headers={
+                    "Authorization": f"Bearer {self.token}"
+                }
+            )
+
+            print("task create answer: ",r.json())
