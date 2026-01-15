@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, UTC
 from TaskSettings import tasksSettings
 from http_client import http_get,http_post
 import asyncio
+from BinancePrices import binance_price_stream
 
 BASE = "https://nantucket.com.pl/api"
 
@@ -99,7 +100,7 @@ class NantucketTestUser:
         # Jeśli zalogowany → sprawdzaj timeout sesji
         if self.is_logged:
             timeLoggedLeft = now - self.action_time
-            # print("Logged time left: ", timedelta(hours=self.timers["logged"]) - timeLoggedLeft)
+            print("Logged time left: ", timedelta(hours=self.timers["logged"]) - timeLoggedLeft)
             if now - self.action_time >= timedelta(hours=self.timers["logged"]):
                 self.is_logged = False
                 self.timers["logged"] = 0
@@ -110,7 +111,7 @@ class NantucketTestUser:
         # Jeśli NIE zalogowany → sprawdzaj czas offline
         if not self.is_logged:
             timeNotLoggedLeft = now - self.action_time
-            # print("Not Logged time left: ", timedelta(hours=self.timers["not_logged"])-timeNotLoggedLeft)
+            print("Not Logged time left: ", timedelta(hours=self.timers["not_logged"])-timeNotLoggedLeft)
             if now - self.action_time >= timedelta(hours=self.timers["not_logged"]):
                 self.login_or_register(self.username, self.password, self.email)
                 self.timers["not_logged"] = 0
@@ -141,11 +142,11 @@ class NantucketTestUser:
     async def create_task(self):
         if not self.token:
             return  # <<< KLUCZOWE
-        await asyncio.sleep(60)
+
         try:
             randomNum = random.randint(0,100)
             if randomNum > 80:
-                pair_price = get_random_usd_pair_price()
+                pair_price = binance_price_stream.get_random_usd_pair_price()
                 randomSettings = random.choice(tasksSettings)
 
                 payload = {

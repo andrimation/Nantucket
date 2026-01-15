@@ -1,35 +1,75 @@
-import requests
+import threading
 import random
+from binance import ThreadedWebsocketManager
 
-BINANCE_API = "https://api.binance.com"
+BINANCE_API_KEY = ""      # niepotrzebny do publicznych streamów
+BINANCE_API_SECRET = ""
 
-def get_random_usd_pair_price():
-    # 1️⃣ Pobierz wszystkie pary
-    exchange_info = requests.get(f"{BINANCE_API}/api/v3/exchangeInfo").json()
 
-    symbols = [
-        s["symbol"]
-        for s in exchange_info["symbols"]
-        if s["status"] == "TRADING"
-        and (s["quoteAsset"] == "USDT" or s["quoteAsset"] == "USDC")
-        and s["isSpotTradingAllowed"]
-    ]
+class BinancePriceStream:
+    _instance = None
+    _lock = threading.Lock()
 
-    if not symbols:
-        raise Exception("No USDT/USDC pairs found")
+    def __new__(cls):
+        with cls._lock:
+            if cls._instance is None:
+                cls._instance = super().__new__(cls)
+                cls._instance._initialized = False
+        return cls._instance
 
-    # 2️⃣ Wylosuj jedną parę
-    pair = random.choice(symbols)
+    def __init__(self):
+        if self._initialized:
+            return
+        self._initialized = True
 
-    # 3️⃣ Pobierz aktualną cenę
-    price_data = requests.get(
-        f"{BINANCE_API}/api/v3/ticker/price",
-        params={"symbol": pair}
-    ).json()
+        self.prices: dict[str, float] = {}
 
-    price = float(price_data["price"])
+        self._twm = ThreadedWebsocketManager(
+            api_key=BINANCE_API_KEY,
+            api_secret=BINANCE_API_SECRET
+        )
+        self._twm.start()
 
-    return {
-        "symbol": pair,
-        "price": price
-    }
+        # 🔥 Oficjalny stream wszystkich miniTickerów
+        self._twm.start_miniticker_socket(
+            callback=self._handle_miniticker
+        )
+
+    # Callback z Binance
+    def _handle_miniticker(self, msg):
+        """
+        msg = {
+            'e': '24hrMiniTicker',
+            'E': 123456789,
+            's': 'BTCUSDT',
+            'c': '42137.12',
+            ...
+        }
+        """
+        if not msg or "s" not in msg or "c" not in msg:
+            return
+
+        symbol = msg["s"]
+
+        # tylko USDT / USDC
+        if not (symbol.endswith("USDT") or symbol.endswith("USDC")):
+            return
+
+        try:
+            self.prices[symbol] = float(msg["c"])
+        except ValueError:
+            pass
+
+    # PUBLIC API – identyczne jak u Ciebie
+    def get_random_usd_pair_price(self):
+        if not self.prices:
+            raise RuntimeError("Binance price cache not ready yet")
+
+        symbol = random.choice(list(self.prices.keys()))
+        return {
+            "symbol": symbol,
+            "price": self.prices[symbol]
+        }
+
+# 🔥 singleton
+binance_price_stream = BinancePriceStream()
