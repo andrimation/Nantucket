@@ -30,9 +30,12 @@ def decode_token(token: str) -> int:
 def get_current_user_id_from_jwt(
     token: str = Depends(oauth2_scheme),
 ):
-    payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid or missing token")
 
-    return  int(payload["sub"])
+    return int(payload["sub"])
 
 def validate_password_strength(password: str) -> bool:
     if len(password) < 8:

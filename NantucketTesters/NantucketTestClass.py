@@ -131,49 +131,52 @@ class NantucketTestUser:
             pass
 
     def create_task(self):
-        randomNum = random.randint(0,100)
-        if randomNum > 80:
-            pair_price = get_random_usd_pair_price()
-            randomSettings = random.choice(tasksSettings)
+        try:
+            randomNum = random.randint(0,100)
+            if randomNum > 80:
+                pair_price = get_random_usd_pair_price()
+                randomSettings = random.choice(tasksSettings)
 
-            payload = {
-                "create": [
-                    {
-                        "id":0,
-                        "owner_id":0,
-                        "pair": pair_price["symbol"],
-                        "status": "active",
-                        "task_fail_reason": "",
-                        "coin_amount_to_sell": str(randomSettings["coin_amount_to_sell"]),
-                        "coin_amount_to_buy_in_trade_currency": str(randomSettings["coin_amount_to_buy_in_trade_currency"]),
-                        "coin_buy_or_sell_price": pair_price["price"],
-                        "current_profit_percentage": 0,
-                        "minimum_profit_percentage": randomSettings["minimum_profit_percentage"],
-                        "maximum_buy_negative_percentage": randomSettings["maximum_buy_negative_percentage"],
+                payload = {
+                    "create": [
+                        {
+                            "id":0,
+                            "owner_id":0,
+                            "pair": pair_price["symbol"],
+                            "status": "active",
+                            "task_fail_reason": "",
+                            "coin_amount_to_sell": str(randomSettings["coin_amount_to_sell"]),
+                            "coin_amount_to_buy_in_trade_currency": str(randomSettings["coin_amount_to_buy_in_trade_currency"]),
+                            "coin_buy_or_sell_price": pair_price["price"],
+                            "current_profit_percentage": 0,
+                            "minimum_profit_percentage": randomSettings["minimum_profit_percentage"],
+                            "maximum_buy_negative_percentage": randomSettings["maximum_buy_negative_percentage"],
 
-                        "sell_lock_level_step": randomSettings["sell_lock_level_step"],
-                        "sell_trigger_minus": randomSettings["sell_trigger_minus"],
-                        "sell_start_lock": randomSettings["sell_start_lock"],
+                            "sell_lock_level_step": randomSettings["sell_lock_level_step"],
+                            "sell_trigger_minus": randomSettings["sell_trigger_minus"],
+                            "sell_start_lock": randomSettings["sell_start_lock"],
 
-                        "buy_lock_level_step": randomSettings["buy_lock_level_step"],
-                        "buy_trigger_minus": randomSettings["buy_trigger_minus"],
-                        "buy_start_lock": randomSettings["buy_start_lock"],
+                            "buy_lock_level_step": randomSettings["buy_lock_level_step"],
+                            "buy_trigger_minus": randomSettings["buy_trigger_minus"],
+                            "buy_start_lock": randomSettings["buy_start_lock"],
 
-                        "sell_or_buy": "SELL",
-                        "if_one_sell": randomSettings["if_one_sell"],
-                        "price_tick_size": "0.01"
-                    }
-                ],
-                "update": [],
-                "execute": [],
-                "remove": []
-            }
-
-            r = requests.post(f"{BASE}/update_tasks_in_db_from_browser",
-                json=payload,
-                headers={
-                    "Authorization": f"Bearer {self.token}"
+                            "sell_or_buy": "SELL",
+                            "if_one_sell": randomSettings["if_one_sell"],
+                            "price_tick_size": "0.01"
+                        }
+                    ],
+                    "update": [],
+                    "execute": [],
+                    "remove": []
                 }
-            )
+
+                r = requests.post(f"{BASE}/update_tasks_in_db_from_browser",
+                    json=payload,
+                    headers={
+                        "Authorization": f"Bearer {self.token}"
+                    }
+                )
+        except Exception as e:
+            print("No nie udało się pobrać price symbols, albo coś innego padło przy dodawaniu taska: ",e)
 
             # print("task create answer: ",r.json())
