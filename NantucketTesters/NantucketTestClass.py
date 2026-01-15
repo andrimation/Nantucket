@@ -5,6 +5,8 @@ import time
 from BinancePrices import get_random_usd_pair_price
 from datetime import datetime, timedelta, UTC
 from TaskSettings import tasksSettings
+from http_client import http_get,http_post
+import asyncio
 
 BASE = "https://nantucket.com.pl/api"
 
@@ -25,7 +27,7 @@ class NantucketTestUser:
         self.timers = {"logged":0,"not_logged":0}
 
 
-        self.start_user_execute_loop()
+        asyncio.create_task(self.start_user_execute_loop())
 
 
     def login_or_register(self,username, password,email):
@@ -42,6 +44,7 @@ class NantucketTestUser:
 
         if r.status_code == 200:
             self.token = r.json()["access_token"]
+            print("user: ",self.username," logged!")
             return
         time.sleep(15)
         r = requests.post(f"{BASE}/register", json={"username": username,"password": password,"email": email,"phone": phone})
@@ -53,6 +56,7 @@ class NantucketTestUser:
             raise Exception("Login failed after register")
         else:
             self.token = r.json()["access_token"]
+            print("user: ", self.username, " logged!")
 
     def set_timers(self,first_loop):
         if first_loop:
@@ -63,7 +67,7 @@ class NantucketTestUser:
             self.timers["not_logged"] = random.randint(1,12)
 
     # Execute Loop
-    def start_user_execute_loop(self):
+    async def start_user_execute_loop(self):
         firstLoop = True
         while True:
             # Login/logout
@@ -72,15 +76,15 @@ class NantucketTestUser:
             # wykonywanie operacji jako zalogowany
             if self.is_logged and self.token:
                 # stały update
-                self.logged_data_update()
-                self.create_task()
+                await self.logged_data_update()
+                await self.create_task()
 
                 pass
 
             if firstLoop:
                 firstLoop = False
 
-            time.sleep(10)
+            await asyncio.sleep(10)
 
     def handle_login_logout(self,first_loop):
         now = datetime.now()
@@ -112,7 +116,7 @@ class NantucketTestUser:
                 self.timers["not_logged"] = 0
                 self.action_time = now
 
-    def logged_data_update(self):
+    async def logged_data_update(self):
         if not self.token:
             return  # <<< KLUCZOWE
 
@@ -121,23 +125,23 @@ class NantucketTestUser:
         }
         # Get statuses and tasks
         try:
-            r = requests.get(f"{BASE}/get_current_user_bot_status", headers=headers)
+            r = await http_get(f"{BASE}/get_current_user_bot_status", headers=headers)
             if r.status_code != 200:
                 print("get_current_user_bot_status failed ")
         except:
             print("get_current_user_bot_status failed ")
-
+        await asyncio.sleep(1)
         try:
-            r = requests.get(f"{BASE}/get_user_tasks_light", headers=headers)
+            r = await http_get(f"{BASE}/get_user_tasks_light", headers=headers)
             if r.status_code != 200:
                 print("get_ui_tasks_info failed")
         except:
             pass
 
-    def create_task(self):
+    async def create_task(self):
         if not self.token:
             return  # <<< KLUCZOWE
-
+        await asyncio.sleep(60)
         try:
             randomNum = random.randint(0,100)
             if randomNum > 80:
@@ -177,7 +181,7 @@ class NantucketTestUser:
                     "remove": []
                 }
 
-                r = requests.post(f"{BASE}/update_tasks_in_db_from_browser",
+                r = await http_post(f"{BASE}/update_tasks_in_db_from_browser",
                     json=payload,
                     headers={
                         "Authorization": f"Bearer {self.token}"

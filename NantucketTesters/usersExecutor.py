@@ -63,26 +63,28 @@ print(f"Total users ready: {len(existing)}")
 # Start all users
 # -------------------------------
 
-threads = []
+import asyncio
 
-def start_user(u):
+async def start_user(u):
     username, email, password = u
     try:
         NantucketTestUser(username, password, email)
     except Exception as e:
         print(f"[{username}] ERROR: {e}")
 
-print("Starting users...")
+async def main():
+    print("Starting users...")
 
-for u in existing:
-    t = threading.Thread(target=start_user, args=(u,), daemon=True)
-    t.start()
-    threads.append(t)
-    time.sleep(5)   # delikatny throttle, żeby nie zabić API przy starcie
+    tasks = []
+    for u in existing:
+        tasks.append(asyncio.create_task(start_user(u)))
+        await asyncio.sleep(1)  # throttle jak wcześniej (1 user / sek)
 
-print("All users running.")
+    print("All users started.")
 
+    # utrzymuj loopa przy życiu
+    while True:
+        await asyncio.sleep(60)
 
-# Keep main thread alive forever
-while True:
-    time.sleep(60)
+if __name__ == "__main__":
+    asyncio.run(main())
