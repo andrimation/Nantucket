@@ -70,7 +70,7 @@ class NantucketTestUser:
             self.handle_login_logout(firstLoop)
 
             # wykonywanie operacji jako zalogowany
-            if self.is_logged:
+            if self.is_logged and self.token:
                 # stały update
                 self.logged_data_update()
                 self.create_task()
@@ -100,6 +100,7 @@ class NantucketTestUser:
                 self.is_logged = False
                 self.timers["logged"] = 0
                 self.action_time = now
+                self.token = None
             return
 
         # Jeśli NIE zalogowany → sprawdzaj czas offline
@@ -112,6 +113,9 @@ class NantucketTestUser:
                 self.action_time = now
 
     def logged_data_update(self):
+        if not self.token:
+            return  # <<< KLUCZOWE
+
         headers = {
             "Authorization": f"Bearer {self.token}"
         }
@@ -131,6 +135,9 @@ class NantucketTestUser:
             pass
 
     def create_task(self):
+        if not self.token:
+            return  # <<< KLUCZOWE
+
         try:
             randomNum = random.randint(0,100)
             if randomNum > 80:
@@ -174,7 +181,8 @@ class NantucketTestUser:
                     json=payload,
                     headers={
                         "Authorization": f"Bearer {self.token}"
-                    }
+                    },
+                    timeout=3
                 )
         except Exception as e:
             print("No nie udało się pobrać price symbols, albo coś innego padło przy dodawaniu taska: ",e)

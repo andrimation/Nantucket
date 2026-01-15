@@ -35,6 +35,7 @@ def format_user(n):
     num = f"{n:04d}"
     username = f"{num}_test"
     email = f"{num}@o2.pl"
+
     return username, email, PASSWORD
 
 

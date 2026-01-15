@@ -56,11 +56,16 @@ class BotsManager:
             for active_user in active_users:
                 try:
                     self.start_worker_for_user(active_user)
-                    tasks = await self.request_all_tasks_for_user(active_user.id)
-                    await self.create_tasks(tasks)
-                    await asyncio.sleep(0.5)
                 except Exception as e:
                     print("bot manager: start_workers_for_all_active_users - for user ",e)
+            try:
+                tasks = await self.request_all_tasks()
+                await self.create_tasks(tasks)
+                await asyncio.sleep(0.5)
+            except Exception as e:
+                print("bot manager: start_workers_for_all_active_users - Request all tasks failed ", e)
+
+
         except Exception as e:
             print("bot manager: start_workers_for_all_active_users - whole ", e)
 
@@ -186,7 +191,7 @@ class BotsManager:
         except Exception as e:
             print("update_tasks_in_bots ",e)
 
-    async def request_all_tasks_for_user(self, user_id:int):
+    async def request_all_tasks(self):
         try:
             resp = await http_get(
                 f"http://backend:8000/all_bots_start_tasks_request",
