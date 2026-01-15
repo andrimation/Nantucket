@@ -28,28 +28,34 @@ class BotsManager:
         # self.run_all_tasks_from_database()
 
     def fill_symbol_cache(self):
-        symbol_cache = {}
-        for symbol in self.global_exchange_info_cache["symbols"]:
-            symbol_cache[symbol["symbol"].upper()] = symbol
-        return symbol_cache
+        try:
+            symbol_cache = {}
+            for symbol in self.global_exchange_info_cache["symbols"]:
+                symbol_cache[symbol["symbol"].upper()] = symbol
+            return symbol_cache
+        except Exception as e:
+            print(f"bot_manager: fill_symbol_cache", e)
 
     def start_worker_for_user(self, user: StartBotReq):
-        if user.id in self.workers:
-            bot = self.workers[user.id]
-            bot.start()
-            return
+        try:
+            if user.id in self.workers:
+                bot = self.workers[user.id]
+                bot.start()
+                return
 
-        bot = NantucketBot(
-            user.id,
-            user.APIKeyPublic,
-            user.APIKeyPrivate,
-            self.global_exchange_info_cache,
-            self.global_symbol_cache,
-            self.manager_event_queue
-        )
-        bot.start()
-        self.workers[user.id] = bot
-        print("start worker for: ",user.id)
+            bot = NantucketBot(
+                user.id,
+                user.APIKeyPublic,
+                user.APIKeyPrivate,
+                self.global_exchange_info_cache,
+                self.global_symbol_cache,
+                self.manager_event_queue
+            )
+            bot.start()
+            self.workers[user.id] = bot
+            print("NANTUCKET_LOG: start worker for: ",user.id)
+        except Exception as e:
+            print(f"bot_manager: start_worker_for_user ,  could not start for user {user.id} ",e)
 
     async def start_workers_for_all_active_users(self):
         try:
@@ -58,18 +64,18 @@ class BotsManager:
                 try:
                     self.start_worker_for_user(active_user)
                 except Exception as e:
-                    print("bot manager: start_workers_for_all_active_users - for user ",e)
+                    print("NANTUCKET_LOG: bot manager: start_workers_for_all_active_users - for user ",e)
             try:
                 tasks = await self.request_all_tasks()
-                print("fetched tasks len: ",len(tasks))
+                print("NANTUCKET_LOG: fetched tasks len: ",len(tasks))
                 await self.create_tasks(tasks)
                 await asyncio.sleep(0.5)
             except Exception as e:
-                print("bot manager: start_workers_for_all_active_users - Request all tasks failed ", e)
+                print("NANTUCKET_LOG: bot manager: start_workers_for_all_active_users - Request all tasks failed ", e)
 
 
         except Exception as e:
-            print("bot manager: start_workers_for_all_active_users - whole ", e)
+            print("NANTUCKET_LOG: bot manager: start_workers_for_all_active_users - whole ", e)
 
     def stop_worker(self, user_id: int):
         try:
@@ -77,7 +83,7 @@ class BotsManager:
                 self.workers[user_id].stop()
                 # del self.workers[user_id]
         except Exception as e:
-            print("bot manager stop_worker ", e)
+            print("NANTUCKET_LOG: bot manager stop_worker ", e)
 
     def delete_worker(self,user_id:int):
         try:
@@ -87,23 +93,23 @@ class BotsManager:
                 self.workers[user_id].SelfDestruction()
                 del self.workers[user_id]
         except Exception as e:
-            print("bot manager delete_worker ", e)
+            print("NANTUCKET_LOG: bot manager delete_worker ", e)
 
     def start_event_loop(self):
         try:
             if not self.manager_event_loop_task:
                 self.manager_event_loop_task = asyncio.create_task(self.event_loop())
         except Exception as e:
-            print("bot manager start_event_loop ", e)
+            print("NANTUCKET_LOG: bot manager start_event_loop ", e)
 
     async def event_loop(self):
         while True:
             try:
                 event = await self.manager_event_queue.get()
-                # print("event:",event)
+                # print("NANTUCKET_LOG: event:",event)
                 await self.request_update_tasks_in_db(event)
             except Exception as e:
-                print("bot manager event_loop ", e)
+                print("NANTUCKET_LOG: bot manager event_loop ", e)
 
     def get_worker_status(self, user_id: int):
         try:
@@ -116,7 +122,7 @@ class BotsManager:
             else:
                 return {"status": False}
         except Exception as e:
-            print("bot manager get_worker_status ", e)
+            print("NANTUCKET_LOG: bot manager get_worker_status ", e)
 
     async def request_for_all_active_users(self) -> list[StartBotReq]:
         try:
@@ -141,7 +147,7 @@ class BotsManager:
             return active_users
 
         except Exception as e:
-            print("Error requesting active users:", e)
+            print("NANTUCKET_LOG: Error requesting active users:", e)
             return []
 
 
@@ -157,7 +163,7 @@ class BotsManager:
 
             return {"status": "ok", "count": len(inTasksList)}
         except Exception as e:
-            print("bot manager: create_tasks:", e)
+            print("NANTUCKET_LOG: bot manager: create_tasks:", e)
             return {"status": "not_ok", "count":0}
 
     async def remove_tasks_from_bots(self,tasksToRemove):
@@ -170,7 +176,7 @@ class BotsManager:
                 await worker.remove_tasks_by_ids(task_ids_to_remove)
 
         except Exception as e:
-            print("remove_tasks_from_bots ",e)
+            print("NANTUCKET_LOG: remove_tasks_from_bots ",e)
 
     async def execute_tasks_in_bots(self,tasksToExecute):
         try:
@@ -182,7 +188,7 @@ class BotsManager:
                 await worker.execute_tasks_by_ids(task_ids_to_execute)
 
         except Exception as e:
-            print("execute_tasks_from_bots ",e)
+            print("NANTUCKET_LOG: execute_tasks_from_bots ",e)
 
     async def update_tasks_in_bots(self, tasksUpdates: list[TaskPayload]):
         try:
@@ -191,7 +197,7 @@ class BotsManager:
                     worker = self.workers[update.owner_id]
                     await worker.UpdateExistingStopLossTask(update)
         except Exception as e:
-            print("update_tasks_in_bots ",e)
+            print("NANTUCKET_LOG: update_tasks_in_bots ",e)
 
     async def request_all_tasks(self):
         try:
@@ -212,10 +218,10 @@ class BotsManager:
 
     async def request_update_tasks_in_db(self,tasksToUpdate):
         try:
-            # print("tasksToUpdate",tasksToUpdate)
-            print("tasksToUpdate:  ", tasksToUpdate)
+            # print("NANTUCKET_LOG: tasksToUpdate",tasksToUpdate)
+            print("NANTUCKET_LOG: tasksToUpdate:  ", tasksToUpdate)
             taskPayloadsList = self.build_task_list(tasksToUpdate.get("update", []))
-            print("task payload list:  ",taskPayloadsList)
+            print("NANTUCKET_LOG: task payload list:  ",taskPayloadsList)
             payload = {
                 "update": [task.model_dump(mode="json") for task in taskPayloadsList],
                 "remove": [task.id for task in tasksToUpdate["remove"]],
@@ -266,5 +272,8 @@ class BotsManager:
 #### REDIS LISTEN #####
 
     def on_price(self, symbol: str, price: float):
-        for nantucketBot in self.workers.values():
-            nantucketBot.on_price(symbol, price)
+        try:
+            for nantucketBot in self.workers.values():
+                nantucketBot.on_price(symbol, price)
+        except Exception as e:
+            print("NANTUCKET_LOG: bot_manager: on_price",e)

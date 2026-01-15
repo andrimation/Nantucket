@@ -7,10 +7,18 @@ DATABASE_URL = os.getenv(
     "DATABASE_URL"  # fallback na wszelki wypadek
 )
 
+# engine = create_engine(
+#     DATABASE_URL,
+#     pool_size=30,
+#     max_overflow=60,
+#     pool_timeout=30,
+#     pool_pre_ping=True,
+# )
+#  Ciut mniej
 engine = create_engine(
     DATABASE_URL,
-    pool_size=30,
-    max_overflow=60,
+    pool_size=25,
+    max_overflow=50,
     pool_timeout=30,
     pool_pre_ping=True,
 )

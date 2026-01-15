@@ -105,14 +105,14 @@ class NantucketBot:
             else:
                 return False
         except Exception as e:
-            print("bot: CheckIfBinanceTimeSyncRequired ",e)
+            print("NANTUCKET_LOG: bot: CheckIfBinanceTimeSyncRequired ",e)
 
     async def remove_tasks_by_ids(self,ids_to_remove):
         try:
             async with self._tasks_lock:
                 self.tasks = [task for task in self.tasks if task.id not in ids_to_remove]
         except Exception as e:
-            print("bot: remove_tasks_by_ids ",e)
+            print("NANTUCKET_LOG: bot: remove_tasks_by_ids ",e)
 
     async def execute_tasks_by_ids(self,ids_to_execute):
         try:
@@ -121,7 +121,7 @@ class NantucketBot:
                     if task.id in ids_to_execute:
                         task.triggerBuyOrSell = True
         except Exception as e:
-            print("bot: execute_tasks_by_ids ",e)
+            print("NANTUCKET_LOG: bot: execute_tasks_by_ids ",e)
 
 
     def stop(self):
@@ -134,7 +134,7 @@ class NantucketBot:
         try:
             self.coinsPrices[symbol] = price
         except Exception as e:
-            print("bot: on_price: ",e)
+            print("NANTUCKET_LOG: bot: on_price: ",e)
 
     def check_if_tasks_save_time(self):
         if time.time() - self.stoper >= self.save_time:
@@ -147,7 +147,7 @@ class NantucketBot:
         try:
             await self.event_queue.put(data)
         except Exception as e:
-            print("bot: put_queue_task: ",e)
+            print("NANTUCKET_LOG: bot: put_queue_task: ",e)
 
 ######## BOT MAIN LOGIC ######
 
@@ -239,7 +239,7 @@ class NantucketBot:
                                 return
 
         except Exception as e:
-            print("execute_trade_logic ",e)
+            print("NANTUCKET_LOG: execute_trade_logic ",e)
 
     async def execute_trade_logic_test(self,stopLossTask,in_prices_snapshot):
         try:
@@ -268,7 +268,7 @@ class NantucketBot:
                         return
 
         except Exception as e:
-            print("execute_trade_logic_test",e)
+            print("NANTUCKET_LOG: execute_trade_logic_test",e)
 
 
     def get_lot_filters(self, symbol):
@@ -286,7 +286,7 @@ class NantucketBot:
             }
             return toReturn
         except Exception as e:
-            print("get_lot_filters ",e)
+            print("NANTUCKET_LOG: get_lot_filters ",e)
 
     def format_quantity_for_symbol(self, symbol, quantity):
         try:
@@ -301,8 +301,7 @@ class NantucketBot:
 
             return format(qty, 'f')
         except Exception as e:
-            print("format_quantity_for_symbol ",e)
-
+            print("NANTUCKET_LOG: format_quantity_for_symbol ",e)
 
     def get_quote_asset_precision_from_cache(self, symbol: str) -> int:
         try:
@@ -328,8 +327,6 @@ class NantucketBot:
         )
         return True, order
 
-
-
     async def place_buy_market_order_for_usdc_amount_2(self, symbol, usdc_amount):
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(
@@ -350,7 +347,6 @@ class NantucketBot:
             quoteOrderQty=str(rounded_usdc)
         )
         return True, order
-
 
 
     #  Nie robić circular dependency tylko stworzyć interfejs do komunikacji między botem a managerem !
@@ -389,7 +385,7 @@ class NantucketBot:
                         )
                     )
         except Exception as e:
-            print("bot: CreateNewStopLossTask: ",e)
+            print("NANTUCKET_LOG: bot: CreateNewStopLossTask: ",e)
 
     async def UpdateExistingStopLossTask(self,taskRequest: TaskPayload,stop_task = None):
         try:
@@ -446,4 +442,4 @@ class NantucketBot:
             self.stoper = time.time()
             self.save_time = 3
         except Exception as e:
-            print("bot: SelfDestruction: ",e)
+            print("NANTUCKET_LOG: bot: SelfDestruction: ",e)

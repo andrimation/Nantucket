@@ -93,7 +93,10 @@ info z binance o wszystkich parach +
     - musi być czas kiedy user np jest caly czas offline i caly czas online
     - dodac aktywowanie konta i klucze api jak sztuczny user
     - dodac ze user losowo postanawia wykonac task
-
+- async client error
+- dodać try except do userow - zeby nie umierali po failach !
+- Zrobić statystykę zleceń binance w ciągu minuty - żeby móc śledzić na bieżąco jak wygląda zbliżanie się do
+  granicy zablokowania przez binance
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -102,8 +105,9 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - async client error
-    - dodać try except do userow - zeby nie umierali po failach !
+     - Wszystkie funkcje - włacznie z tymi db wsadzić w try except i robić printa exception - z dodaniem "EXCEPTION na początku"
+          except Exception as e:
+          print("EXCEPTION set_user_new_password ",e)
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
@@ -113,13 +117,9 @@ W TRAKCIE :
 
         - wszystko na angielski
 
-        - Zrobić statystykę zleceń binance w ciągu minuty - żeby móc śledzić na bieżąco jak wygląda zbliżanie się do
-          granicy zablokowania przez binance
+        - zakładka kontakt
 
-        - Wszystkie funkcje - włacznie z tymi db wsadzić w try except i robić printa exception - z dodaniem "EXCEPTION na początku"
-          except Exception as e:
-          print("EXCEPTION set_user_new_password ",e)
-        - I jakoś je logować.
+        - firewall i security !
 
         - UWAGA JEŚLI ROBIĘ COŚ W DB I WWALI DO EXCEPTION TO MUSZĘ ZROBIĆ db.rollback()
         inaczej sesja db jest zatruta !!
@@ -135,12 +135,14 @@ W TRAKCIE :
         - zrobić testy takie, że robić screeny co userzy mają zapisane, jakie stany tasków itp - i resetować serwer i sprawdzać czy w
           db wszystko dobrze siedzi
 
-
+        - logowanie google
 
     użyć networks pomiędzy kontenerami
                       internal_net:
                         driver: bridge
                         internal: true
+
+    - uzyskać dodatkowe ID pd hetznera !!
 
     - dodać logowanie - google, apple i github.
 

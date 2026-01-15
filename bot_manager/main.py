@@ -6,7 +6,7 @@ from models import TaskPayload,TaskList,StartBotReq,UpdateReq,TaskResponseLight,
 from price_listener import PriceSubscriber
 import os
 
-print(">>> LOADED bot_manager/main.py")
+print("NANTUCKET_LOG: >>> LOADED bot_manager/main.py")
 
 app = FastAPI(title="Bot Manager API")
 manager = BotsManager()   # ✔️ tworzymy managera globalnie (tylko raz!)
@@ -24,12 +24,12 @@ def verify_internal_call(x_internal_key: str = Header(None)):
 async def startup_event():
     global price_listener_task
 
-    print("Bot Manager starting up...")
+    print("NANTUCKET_LOG: Bot Manager starting up...")
     sub = PriceSubscriber(manager)
     price_listener_task = asyncio.create_task(sub.run())
-    print("Prices subscription")
+    print("NANTUCKET_LOG: Prices subscription")
     asyncio.create_task(start_all_workers_async())
-    print("Start all workers")
+    print("NANTUCKET_LOG: Start all workers")
     # można też uruchamiać background task:
     # asyncio.create_task(redis_listener())
     manager.start_event_loop()
@@ -38,7 +38,7 @@ async def start_all_workers_async():
     # w asynchronicznych używamy tylko asyncio.sleep ! nigdy time.sleep !
     await asyncio.sleep(3)
 
-    print("Loading active users for bots...")
+    print("NANTUCKET_LOG: Loading active users for bots...")
     await manager.start_workers_for_all_active_users()
 
 # ENDPOINTY -----------------------
@@ -116,7 +116,7 @@ async def create_remove_and_update_tasks(request: Request,_=Depends(verify_inter
             await manager.execute_tasks_in_bots(tasksToExecute)
 
     except Exception as e:
-        print("remove_and_update_tasks ",e)
+        print("NANTUCKET_LOG: remove_and_update_tasks ",e)
 
 @app.get("/get_ui_tasks_info/{user_id}", response_model=list[TaskResponseLight])
 async def get_ui_tasks_info(user_id: int,_=Depends(verify_internal_call)):
@@ -124,7 +124,7 @@ async def get_ui_tasks_info(user_id: int,_=Depends(verify_internal_call)):
     if not worker:
         return []
 
-    # print("worker in get_ui",worker)
+    # print("NANTUCKET_LOG: worker in get_ui",worker)
     # for task in worker.tasks:
     #     print(task,task.id)
 
@@ -132,5 +132,5 @@ async def get_ui_tasks_info(user_id: int,_=Depends(verify_internal_call)):
         return worker.tasks
 
     except Exception as e:
-        print("get_ui_tasks_info error:", e)
+        print("NANTUCKET_LOG: get_ui_tasks_info error:", e)
         return []

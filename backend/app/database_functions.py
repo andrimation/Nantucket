@@ -33,14 +33,11 @@ def create_new_user_activation_token(db: Session,user: User):
     user.is_active = False
     user.activation_token = secrets.token_urlsafe(32)
     user.activation_token_expires = (datetime.now(UTC) + timedelta(hours=ACTIVATION_TOKEN_TTL_HOURS))
-    db.commit()
-    db.refresh(user)
 
 def activate_user_in_db(db: Session, user: User):
     user.is_active = True
     user.activation_token = None
     user.activation_token_expires = None
-    db.commit()
 
 def create_user_forgot_password_token(db: Session,user: User):
     try:
@@ -200,13 +197,13 @@ def update_existing_task(inTask: CreateTaskReq,existingTask: Task, db: Session):
         db.add(existingTask)
         db.flush()
 
-def get_task_by_id(db: Session, task_id: int, user: User):
+def get_task_by_id(db: Session, task_id: int, user_id: int):
     task = db.query(Task).filter(Task.id == task_id).first()
 
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    if task.owner_id != user.id:
+    if task.owner_id != user_id:
         raise HTTPException(status_code=403, detail="Not authorized to access this task")
 
     return task

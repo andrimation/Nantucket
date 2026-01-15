@@ -124,39 +124,40 @@ def verify_internal_call(x_internal_key: str = Header(None)):
 # LOGIN<USER<AUTH<REGISTER ITP !
 def sync_register_user_logic(db: Session, req: RegisterRequest):
     # 1. Sprawdzanie duplikatów wewnątrz jednego bloku sync
-    # TEST
-    if not req.username.endswith("_test"):
-        if get_user_by_username(db, req.username):
-            raise HTTPException(400, "Username already used")
-        if get_user_by_email(db, req.email):
-            raise HTTPException(400, "Email already used")
-        if get_user_by_phone(db, req.phone):
-            raise HTTPException(400, "Phone already used")
-
     try:
-        user = create_user(db, req.username, req.password, req.email, req.phone)
+    # TEST
+        if not req.username.endswith("_test"):
+            if get_user_by_username(db, req.username):
+                raise HTTPException(400, "Username already used")
+            if get_user_by_email(db, req.email):
+                raise HTTPException(400, "Email already used")
+            if get_user_by_phone(db, req.phone):
+                raise HTTPException(400, "Phone already used")
 
-        # TEST
-        if user.username.endswith("_test"):
-            user.APIKeyPublic = "test"
-            user.APIKeyPrivate = "test"
-            user.subscription_status = "active"
-            user.subscription_type = "Full"
-            user.is_active = True
+            user = create_user(db, req.username, req.password, req.email, req.phone)
 
-        db.commit()
-        db.refresh(user)
-        return user
+            # TEST
+            if user.username.endswith("_test"):
+                user.APIKeyPublic = "test"
+                user.APIKeyPrivate = "test"
+                user.subscription_status = "active"
+                user.subscription_type = "Full"
+                user.is_active = True
+
+            db.commit()
+            db.refresh(user)
+            return user
     except Exception as e:
         db.rollback()
-        raise e
+        print(" NANTUCKET_LOG: backend: sync_register_user_logic: ", e)
+
 
 @app.post("/register")
 def register(req: RegisterRequest, background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
-    if not validate_password_strength(req.password):
-        raise HTTPException(400, "Password is too weak")
-
     try:
+        if not validate_password_strength(req.password):
+            raise HTTPException(400, "Password is too weak")
+
         user = sync_register_user_logic( db, req)
         # TEST
         if not user.username.endswith("_test"):
@@ -165,7 +166,7 @@ def register(req: RegisterRequest, background_tasks: BackgroundTasks,db: Session
     except HTTPException as he:
         raise he  # Przekazujemy znane błędy (np. 400 Bad Request)
     except Exception:
-        return {"status": "Something went wrong."}
+        return {"status": "Something went wrong. Failed to register :("}
 
 @app.post("/login")
 def login(
@@ -173,208 +174,257 @@ def login(
     form: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
-    username = form.username
-    password = form.password
+    try:
+        username = form.username
+        password = form.password
 
-    user = get_user_by_username(db, username)
-    if not user:
-        print("no user")
-        raise HTTPException(400, "Invalid credentials")
+        user = get_user_by_username(db, username)
+        if not user:
+            print(" NANTUCKET_LOG: no user")
+            raise HTTPException(400, "Invalid credentials")
 
-    if not verify_password(password, user.password_hash):
-        print("wrong password")
-        raise HTTPException(400, "Invalid credentials")
+        if not verify_password(password, user.password_hash):
+            print(" NANTUCKET_LOG: wrong password")
+            raise HTTPException(400, "Invalid credentials")
 
-    if not user.is_active and username != "andrik":
-        if user.activation_token_expires < datetime.now(UTC):
-            create_new_user_activation_token(db, user)
-            background_tasks.add_task(send_activation_email, user.email, user.activation_token)
-            raise HTTPException(400, "Activation expired, new link sent")
-        else:
-            raise HTTPException(400, "Account not activated")
+        if not user.is_active and username != "andrik":
+            if user.activation_token_expires < datetime.now(UTC):
+                create_new_user_activation_token(db, user)
+                background_tasks.add_task(send_activation_email, user.email, user.activation_token)
+                raise HTTPException(400, "Activation expired, new link sent")
+            else:
+                raise HTTPException(400, "Account not activated")
 
-    token = create_token(user.id)
-    return {"access_token": token, "token_type": "bearer"}
+        token = create_token(user.id)
+        return {"access_token": token, "token_type": "bearer"}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: login: ",e)
+        raise HTTPException(500, "Failed to login")
 
 @app.get("/activate")
 def activate_account(token: str,background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.activation_token == token).first()
+    try:
+        user = db.query(User).filter(User.activation_token == token).first()
+        if not user:
+            raise HTTPException(400, "Invalid token")
 
-    if not user:
-        raise HTTPException(400, "Invalid token")
+        if user.activation_token_expires < datetime.now(UTC):
+            create_new_user_activation_token(db,user)
+            background_tasks.add_task(send_activation_email,user.email, user.activation_token)
+            raise HTTPException(400, "Activation link expired. New activation link send. Please check your email")
 
-    if user.activation_token_expires < datetime.now(UTC):
-        create_new_user_activation_token(db,user)
-        background_tasks.add_task(send_activation_email,user.email, user.activation_token)
-        raise HTTPException(400, "Activation link expired. New activation link send. Please check your email")
+        activate_user_in_db(db,user)
+        db.commit()
 
-    activate_user_in_db(db,user)
-
-    return RedirectResponse(
-        url="https://nantucket.com.pl/activated",
-        status_code=302
-    )
+        return RedirectResponse(
+            url="https://nantucket.com.pl/activated",
+            status_code=302
+        )
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: activate_account: ",e)
+        db.rollback()
+        raise HTTPException(500, "Failed to activate account")
 
 @app.get("/get_current_user_subscription_status")
 def get_current_user_subscription_status(user: User = Depends(get_current_user)):
-    status = user.subscription_status
-    return {"status":status}
+    try:
+        status = user.subscription_status
+        return {"status":status}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: get_current_user_subscription_status: ",e)
+        raise HTTPException(500, "Failed to get subscription status")
 
 @app.get("/get_current_user_api_keys_status")
 def get_current_user_api_keys_status(user: User = Depends(get_current_user)):
-    decrypted_api_public = decrypt(user.APIKeyPublic)
-    decrypted_api_private = decrypt(user.APIKeyPrivate)
-    if decrypted_api_public == "" or decrypted_api_private == "":
-        return {"status":"not_ok"}
-    else:
-        return {"status": "ok"}
+    try:
+        decrypted_api_public = decrypt(user.APIKeyPublic)
+        decrypted_api_private = decrypt(user.APIKeyPrivate)
+        if decrypted_api_public == "" or decrypted_api_private == "":
+            return {"status":"not_ok"}
+        else:
+            return {"status": "ok"}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: get_current_user_api_keys_status: ",e)
+        raise HTTPException(500, "Failed to get api keys")
 
 ### Używamy gdy bot_manager padnie i musimy wystartować workerów dla wszystkich aktywnych userów
 @app.get("/get_active_users", response_model=list[UserResponseWithAPI])
 def get_all_active_users(db: Session = Depends(get_db),_=Depends(verify_internal_call)):
-    active_users = get_active_users_from_db(db)
-    return active_users
+    try:
+        active_users = get_active_users_from_db(db)
+        return active_users
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: get_all_active_users: ",e)
 
 @app.post("/provide_binance_api_keys")
 async def provide_binance_api_keys(req: BinanceApiKeys, user=Depends(get_current_user),db: Session = Depends(get_db)):
-    keys_correct = await check_if_binance_api_key_correct(req.api_key_public,req.api_key_private)
-    if keys_correct:
-        await run_in_threadpool(set_binance_api_keys_in_db,db,req,user)
-        return {"status": "updated"}
-    else:
-        return {"status": "wrong_keys"}
-
+    try:
+        keys_correct = await check_if_binance_api_key_correct(req.api_key_public,req.api_key_private)
+        if keys_correct:
+            await run_in_threadpool(set_binance_api_keys_in_db,db,req,user)
+            return {"status": "updated"}
+        else:
+            return {"status": "wrong_keys"}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: get_all_active_users: ",e)
+        raise HTTPException(500, "Failed to update API keys")
 
 # Logout powinien odbywać sie za pośrednictwem frontendu - !! tzn frontent usuwa posiadany Token
 # w backendzie nic się nie zmienia - po prostu frontend nie mając już tokena nie może nic zrobić.
 
 @app.post("/set_new_password")
 def set_new_password(req: ChangePasswordRequest,db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    try:
+        old_password = req.old_password
+        new_password = req.new_password
 
-    old_password = req.old_password
-    new_password = req.new_password
+        if not verify_password(old_password, user.password_hash):
+            raise HTTPException(status_code=400, detail="Invalid credentials!")
 
-    if not verify_password(old_password, user.password_hash):
-        raise HTTPException(status_code=400, detail="Invalid credentials!")
+        if new_password == old_password:
+            raise HTTPException(status_code=400, detail="Failed to set new password! New password is the same as old!")
 
-    if new_password == old_password:
-        raise HTTPException(status_code=400, detail="Failed to set new password! New password is the same as old!")
+        if not validate_password_strength(new_password):
+            raise HTTPException(
+                status_code=400,
+                detail="Password must be at least 8 characters long and contain an uppercase letter, a digit, and a special character",
+            )
 
-    if not validate_password_strength(new_password):
-        raise HTTPException(
-            status_code=400,
-            detail="Password must be at least 8 characters long and contain an uppercase letter, a digit, and a special character",
-        )
-
-    if set_user_new_password(db,user,new_password):
-        db.commit()
-        db.refresh(user)
-        return {"status":"New password set."}
-    else:
+        if set_user_new_password(db,user,new_password):
+            db.commit()
+            db.refresh(user)
+            return {"status":"New password set."}
+        else:
+            db.rollback()
+            raise HTTPException(status_code=500, detail="Failed to set new password!")
+    except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail="Failed to set new password!")
+        print(" NANTUCKET_LOG: backend: set_new_password: ", e)
+        raise HTTPException(500, "Failed to change password")
 
 @app.post("/send_reset_password_link")
 def send_reset_password_link(req: ResetPasswordRequest,background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
-    user_email = req.user_email
-    user = get_user_by_email(db,user_email)
+    try:
+        user_email = req.user_email
+        user = get_user_by_email(db,user_email)
 
-    if user is None:
-        raise HTTPException(status_code=400, detail="Failed to send link!")
+        if user is None:
+            raise HTTPException(status_code=400, detail="Failed to send link!")
 
-    else:
-        linkCreated = create_user_forgot_password_token(db,user)
-        if linkCreated:
-            background_tasks.add_task(send_reset_password_email,user.email,user.forgot_password_token)
-            return {"status":"Password reset link sent. Please check the email address you used to register your account."}
         else:
-            return {"status":"Something went wrong.. Please try again later."}
+            linkCreated = create_user_forgot_password_token(db,user)
+            if linkCreated:
+                background_tasks.add_task(send_reset_password_email,user.email,user.forgot_password_token)
+                return {"status":"Password reset link sent. Please check the email address you used to register your account."}
+            else:
+                return {"status":"Something went wrong.. Please try again later."}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: send_reset_password_link: ", e)
+        raise HTTPException(500, "Failed to create password reset link.")
+
 
 @app.post("/reset_set_new_password")
 def reset_set_new_password(req: SetResetPasswordRequest, db: Session = Depends(get_db)):
-    now = datetime.now(UTC)
+    try:
+        now = datetime.now(UTC)
+        user = db.query(User).filter(
+            User.forgot_password_token == req.token
+        ).first()
 
-    user = db.query(User).filter(
-        User.forgot_password_token == req.token
-    ).first()
+        if (
+            not user
+            or user.forgot_password_token_expires is None
+            or user.forgot_password_token_expires < now
+        ):
+            raise HTTPException(400, "Invalid or expired reset link")
 
-    if (
-        not user
-        or user.forgot_password_token_expires is None
-        or user.forgot_password_token_expires < now
-    ):
-        raise HTTPException(400, "Invalid or expired reset link")
+        if not validate_password_strength(req.new_password):
+            raise HTTPException(400, "Password must be at least 8 characters long and contain an uppercase letter, a digit, and a special character")
 
-    if not validate_password_strength(req.new_password):
-        raise HTTPException(400, "Password must be at least 8 characters long and contain an uppercase letter, a digit, and a special character")
-
-    if set_user_new_password(db, user, req.new_password):
-        user.forgot_password_token = None
-        user.forgot_password_token_expires = None
-        db.commit()
-        print("user new password set")
-        return {"status": "Password successfully changed"}
-    else:
+        if set_user_new_password(db, user, req.new_password):
+            user.forgot_password_token = None
+            user.forgot_password_token_expires = None
+            db.commit()
+            print(" NANTUCKET_LOG: user new password set")
+            return {"status": "Password successfully changed"}
+        else:
+            db.rollback()
+            raise HTTPException(400, "Something went wrong. Please try again later..")
+    except Exception as e:
         db.rollback()
-        raise HTTPException(400, "Something went wrong. Please try again later..")
+        print(" NANTUCKET_LOG: backend: reset_set_new_password: ", e)
+        raise HTTPException(500, "Failed to set new password.")
+
 
 @app.delete("/delete_user_account")
 async def delete_user_account(
     user=Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    user_id = user.id
-    if user.subscription_id:
-        await run_in_threadpool(cancel_user_subscription_now, user)
-    await stop_and_delete_bot(user_id)
-    await run_in_threadpool(delete_user_and_tasks,db,user_id)
+    try:
+        user_id = user.id
+        if user.subscription_id:
+            await run_in_threadpool(cancel_user_subscription_now, user)
+        await stop_and_delete_bot(user_id)
+        await run_in_threadpool(delete_user_and_tasks,db,user_id)
 
-    db.commit()
-    return {"status": "deleted"}
+        db.commit()
+        return {"status": "deleted"}
+    except Exception as e:
+        db.rollback()
+        print(" NANTUCKET_LOG: backend: delete_user_account: ", e)
+        raise HTTPException(500, "Failed to delete user.")
 
 ##### BOT #####
 
 @app.post("/start_bot_for_current_user")
 async def start_bot_for_current_user(user=Depends(get_current_user)):
+    try:
+        if user.subscription_status != "active":
+            raise HTTPException(status_code=400, detail="Subscription is not active!")
 
-    if user.subscription_status != "active":
-        raise HTTPException(status_code=400, detail="Subscription is not active!")
+        if not user.APIKeyPublic or not user.APIKeyPrivate:
+            raise HTTPException(
+                status_code=400,
+                detail="Provide API keys"
+            )
 
-    if not user.APIKeyPublic or not user.APIKeyPrivate:
-        raise HTTPException(
-            status_code=400,
-            detail="Provide API keys"
-        )
+        # TEST
+        if not user.username.endswith("_test"):
+            # TO POWINNO WYKONAC SIE NORMALNIE !!
+            decrypted_api_public = decrypt(user.APIKeyPublic)
+            decrypted_api_private = decrypt(user.APIKeyPrivate)
+        else:
+            decrypted_api_public = user.APIKeyPublic
+            decrypted_api_private = user.APIKeyPrivate
 
-    # TEST
-    if not user.username.endswith("_test"):
-        # TO POWINNO WYKONAC SIE NORMALNIE !!
-        decrypted_api_public = decrypt(user.APIKeyPublic)
-        decrypted_api_private = decrypt(user.APIKeyPrivate)
-    else:
-        decrypted_api_public = user.APIKeyPublic
-        decrypted_api_private = user.APIKeyPrivate
+        if decrypted_api_private is not "" and decrypted_api_public is not "":
+            try:
+                await http_post("http://bot_manager:9001/start_worker_for_user", json={
+                    "id": user.id,
+                    "APIKeyPublic": decrypted_api_public,
+                    "APIKeyPrivate": decrypted_api_private},
+                    headers={
+                          "X-Internal-Key": INTERNAL_KEY
+                    }
+                                  )
+                return {"status": True}
+            except httpx.RequestError as e:
+                print(" NANTUCKET_LOG: Bot manager offline:", e)
+                return {"status": False}
 
-    if decrypted_api_private is not "" and decrypted_api_public is not "":
-        try:
-            await http_post("http://bot_manager:9001/start_worker_for_user", json={
-                "id": user.id,
-                "APIKeyPublic": decrypted_api_public,
-                "APIKeyPrivate": decrypted_api_private},
-                headers={
-                      "X-Internal-Key": INTERNAL_KEY
-                }
-                              )
-            return {"status": True}
-        except httpx.RequestError as e:
-            print("Bot manager offline:", e)
-            return {"status": False}
-
-    return {"status": False}
+        return {"status": False}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: start_bot_for_current_user: ", e)
+        raise HTTPException(500, "Failed to start bot.")
 
 @app.post("/stop_bot_for_current_user")
 async def stop_bot_for_current_user(user=Depends(get_current_user)):
-    await stop_bot_for_user(user.id)
+    try:
+        await stop_bot_for_user(user.id)
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: stop_bot_for_current_user: ", e)
+        raise HTTPException(500, "Failed to stop bot.")
 
 async def stop_bot_for_user_by_id(user_id: int):
     await stop_bot_for_user(user_id)
@@ -389,7 +439,7 @@ async def stop_bot_for_user(user_id:int):
         return {"status": False}
 
     except httpx.RequestError as e:
-        print("Bot manager offline:", e)
+        print(" NANTUCKET_LOG: Bot manager offline:", e)
         return {"status": False}
 
 async def delete_bot_for_user(user_id:int):
@@ -404,7 +454,7 @@ async def delete_bot_for_user(user_id:int):
         return resp.json()
 
     except httpx.RequestError as e:
-        print("Bot manager offline:", e)
+        print(" NANTUCKET_LOG: Bot manager offline:", e)
         return {"status": False}
 
 async def stop_and_delete_bot(user_id:int):
@@ -454,15 +504,18 @@ def Check_if_add_task_possible(db: Session,user: User):
         )
         .scalar()
     )
-
     return current_tasks < max_tasks
 
 @app.get("/Check_if_add_task_possible_from_browser")
 def Check_if_add_task_possible_from_browser(db:Session=Depends(get_db),user=Depends(get_current_user)):
-    if Check_if_add_task_possible(db,user):
-        return {"status":True}
-    else:
-        return {"status":False}
+    try:
+        if Check_if_add_task_possible(db,user):
+            return {"status":True}
+        else:
+            return {"status":False}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: Check_if_add_task_possible_from_browser: ",e)
+        return False
 
 ######################################################################################
 #   W tej funkcji jest tak, to co chcemy updejtnąć w DB wysyłamy w {"update" : list  #
@@ -470,15 +523,22 @@ def Check_if_add_task_possible_from_browser(db:Session=Depends(get_db),user=Depe
 ######################################################################################
 @app.post("/update_tasks_in_db_from_browser")
 def update_tasks_in_db_from_browser(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks, db: Session = Depends(get_db), user = Depends(get_current_user)):
-    update_tasks_in_db(inTasks,background_tasks,db,user)
+    try:
+        update_tasks_in_db(inTasks,background_tasks,db,user)
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: update_tasks_in_db_from_browser: ",e)
+        raise HTTPException(500, "Failed to update task.")
 
 @app.post("/update_tasks_in_db_from_bot_manager")
 def update_tasks_in_db_from_bot_manager(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks, db: Session = Depends(get_db), user = None,_=Depends(verify_internal_call)):
-    update_tasks_in_db(inTasks,background_tasks,db, user)
+    try:
+        update_tasks_in_db(inTasks,background_tasks,db, user)
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: update_tasks_in_db_from_bot_manager: ", e)
 
 def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks,db,user = None):
-    print("in tasks: ", inTasks)
     try:
+        print(" NANTUCKET_LOG: in tasks: ", inTasks)
         ## REMOVE,CREATE,UPDATE ##
         tasksToRemoveInBot,tasksToCreateInBot,tasksToUpdateInBot =  update_tasks_db_sync(inTasks,user,db)
 
@@ -492,7 +552,7 @@ def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest,background_tasks: Backgr
         background_tasks.add_task(send_manager_tasks_to_remove_and_update,tasksToRemoveInBot,tasksToCreateInBot,tasksToUpdateInBot,tasksToExecuteInBot)
 
     except Exception as e:
-        print(e)
+        print(" NANTUCKET_LOG: backend: update_tasks_in_db: ", e)
 
 def update_tasks_db_sync(inTasks, user, db):
     try:
@@ -550,9 +610,13 @@ async def send_manager_tasks_to_remove_and_update(tasksToRemoveInBot = None,task
         print(e)
 
 @app.get("/get_task_by_id/{task_id}", response_model=TaskResponse)
-def get_task(task_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    task = get_task_by_id(db, task_id, user)
-    return task
+def get_task(task_id: int, db: Session = Depends(get_db), user_id=Depends(get_current_user_id_from_jwt)):
+    try:
+        task = get_task_by_id(db, task_id, user_id)
+        return task
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: get_task_by_id: ",e)
+        raise HTTPException(500, "Failed to get task.")
 
 @app.get("/get_user_tasks", response_model=list[TaskResponse])
 def get_user_tasks(db: Session = Depends(get_db), user=Depends(get_current_user)):
@@ -561,7 +625,6 @@ def get_user_tasks(db: Session = Depends(get_db), user=Depends(get_current_user)
 
 @app.get("/get_user_tasks_light", response_model=list[TaskResponseLight])
 async def get_user_tasks_light(db: Session = Depends(get_db), user_id=Depends(get_current_user_id_from_jwt)):
-    tasks = []
     try:
         tasks = await http_get(
             f"http://bot_manager:9001/get_ui_tasks_info/{user_id}",
@@ -573,84 +636,94 @@ async def get_user_tasks_light(db: Session = Depends(get_db), user_id=Depends(ge
         return tasks.json()
     except Exception as e:
         print(e)
-
-    return tasks
+        return []
 
 @app.get("/all_bots_start_tasks_request", response_model=TaskListResponse)
 def all_bots_start_tasks_request(db: Session = Depends(get_db),_=Depends(verify_internal_call)):
-    tasks = get_tasks_for_active_users(db)
-    return {"tasks":tasks}
+    try:
+        tasks = get_tasks_for_active_users(db)
+        return {"tasks":tasks}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: all_bots_start_tasks_request: ",e)
+        return {"tasks":[]}
 
 def delete_tasks(task_ids: list[int], db: Session):
-    try:
-        for task_id in task_ids:
-            remove_task_from_db(task_id, db)
-    except Exception:
-        raise
+    for task_id in task_ids:
+        remove_task_from_db(task_id, db)
+
 
 # Payments router
 @router.post("/payment/create-checkout-session")
 async def create_checkout_session(plan: str,user=Depends(get_current_user),db=Depends(get_db)):
+    try:
+        # jeśli nie masz customer_id, tworzysz pierwsze:
+        if not user.stripe_customer_id:
+            customer = stripe.Customer.create(email=user.email)
+            save_customer_id_to_db(db,user.id, customer.id)
+        else:
+            customer = stripe.Customer.retrieve(user.stripe_customer_id)
 
-    # print(plan)
+        price_id = PRICE_MAP.get(plan)
 
-    # jeśli nie masz customer_id, tworzysz pierwsze:
-    if not user.stripe_customer_id:
-        customer = stripe.Customer.create(email=user.email)
-        save_customer_id_to_db(db,user.id, customer.id)
-    else:
-        customer = stripe.Customer.retrieve(user.stripe_customer_id)
+        session = stripe.checkout.Session.create(
+            mode="subscription",
+            customer=customer.id,
+            client_reference_id=user.id,   # powiązanie z Twoją bazą
 
-    price_id = PRICE_MAP.get(plan)
+            line_items=[
+                {"price": price_id, "quantity": 1}
+            ],
 
-    session = stripe.checkout.Session.create(
-        mode="subscription",
-        customer=customer.id,
-        client_reference_id=user.id,   # powiązanie z Twoją bazą
+            success_url="https://nantucket.com.pl/payment_success",
+            cancel_url="https://nantucket.com.pl/payment_failed",
+        )
 
-        line_items=[
-            {"price": price_id, "quantity": 1}
-        ],
-
-        success_url="https://nantucket.com.pl/payment_success",
-        cancel_url="https://nantucket.com.pl/payment_failed",
-    )
-
-    return {"url": session.url}
+        return {"url": session.url}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: create_checkout_session: ", e)
+        raise HTTPException(500, "Failed to create checkout payment session.")
 
 @router.delete("/user_stop_subscription_at_period_end")
 def user_stop_subscription_at_period_end(
     user=Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    cancel_subscription_at_period_end(user)
-
-    return {"status": "ok"}
+    try:
+        cancel_subscription_at_period_end(user)
+        return {"status": "ok"}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: user_stop_subscription_at_period_end: ", e)
+        raise HTTPException(500, "Failed to stop subscription.")
 
 def cancel_user_subscription_now(user: User):
-    if not user.subscription_id:
-        return None
-
     # natychmiastowe anulowanie
     try:
+        if not user.subscription_id:
+            return None
+
         return stripe.Subscription.delete(
             user.subscription_id
         )
     except Exception as e:
-        print("cancel_user_subscription_now ",e)
+        print(" NANTUCKET_LOG: cancel_user_subscription_now ",e)
+        raise HTTPException(500, "Failed to cancel subscription NOW.")
 
 def cancel_subscription_at_period_end(user: User):
-    sub_id = user.subscription_id
-    # Sprawdzić czy subskrypcja kończy się określonego dnia
-    if not sub_id or not isinstance(sub_id, str):
-        raise HTTPException(
-            status_code=400,
-            detail="User has no active Stripe subscription"
+    try:
+        sub_id = user.subscription_id
+        # Sprawdzić czy subskrypcja kończy się określonego dnia
+        if not sub_id or not isinstance(sub_id, str):
+            raise HTTPException(
+                status_code=400,
+                detail="User has no active Stripe subscription"
+            )
+        stripe.Subscription.modify(
+            sub_id,
+            cancel_at_period_end=True
         )
-    stripe.Subscription.modify(
-        sub_id,
-        cancel_at_period_end=True
-    )
+    except Exception as e:
+        print(" NANTUCKET_LOG: cancel_subscription_at_period_end ", e)
+        raise HTTPException(500, "Failed to cancel subscription at period end.")
 
 def process_stripe_event_db_logic(db: Session, event_type: str, data: dict):
     """
