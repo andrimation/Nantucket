@@ -5,6 +5,10 @@ from pydantic import BaseModel
 from decimal import Decimal
 from typing import List
 
+class StartBotReq(BaseModel):
+    id: int
+    APIKeyPublic: str
+    APIKeyPrivate: str
 
 class UpdateReq(BaseModel):
     username: str
@@ -63,8 +67,3 @@ class TaskUpdateRemoveRequest(BaseModel):
 class UserIdRequest(BaseModel):
     user_id: int
 
-class StartBotReq(BaseModel):
-    id: int
-    APIKeyPublic: str
-    APIKeyPrivate: str
-    UserTasks: list[TaskPayload]
