@@ -109,6 +109,9 @@ def get_active_users_from_db(db: Session = Depends(get_db)):
     )
 
     for user in users:
+        # TEST
+        if user.username.endswith("_test"):
+            continue
         user.APIKeyPublic = decrypt(user.APIKeyPublic)
         user.APIKeyPrivate =  decrypt(user.APIKeyPrivate)
 
