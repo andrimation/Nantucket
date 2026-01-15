@@ -49,6 +49,7 @@ class BotsManager:
         )
         bot.start()
         self.workers[user.id] = bot
+        print("start worker for: ",user.id)
 
     async def start_workers_for_all_active_users(self):
         try:
@@ -60,6 +61,7 @@ class BotsManager:
                     print("bot manager: start_workers_for_all_active_users - for user ",e)
             try:
                 tasks = await self.request_all_tasks()
+                print("fetched tasks len: ",len(tasks))
                 await self.create_tasks(tasks)
                 await asyncio.sleep(0.5)
             except Exception as e:
