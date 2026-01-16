@@ -185,7 +185,7 @@ def login(
             else:
                 raise HTTPException(400, "Account not activated")
 
-        token = create_token(user.id)
+        token = create_token(user.id,user.email)
         return {"access_token": token, "token_type": "bearer"}
     except Exception as e:
         print(" NANTUCKET_LOG: backend: login: ",e)
