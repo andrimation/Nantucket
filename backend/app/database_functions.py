@@ -154,6 +154,8 @@ def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
         sell_or_buy=req.sell_or_buy,
         if_one_sell=req.if_one_sell,
         price_tick_size=req.price_tick_size,
+        use_absolute_stop_loss=req.use_absolute_stop_loss,
+        absolute_stop_loss_value=req.absolute_stop_loss_value
     )
 
     db.add(task)
@@ -189,6 +191,8 @@ def update_existing_task(inTask: CreateTaskReq,existingTask: Task, db: Session):
     set_if_not_none("sell_or_buy", inTask.sell_or_buy)
     set_if_not_none("if_one_sell", inTask.if_one_sell)
     set_if_not_none("price_tick_size", inTask.price_tick_size)
+    set_if_not_none("use_absolute_stop_loss", inTask.use_absolute_stop_loss)
+    set_if_not_none("absolute_stop_loss_value", inTask.absolute_stop_loss_value)
 
     if changed:
         db.add(existingTask)
