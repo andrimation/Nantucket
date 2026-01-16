@@ -344,7 +344,9 @@ class NantucketBot:
                             taskRequest.buy_lock_level_step,
                             taskRequest.buy_trigger_minus,
                             taskRequest.buy_start_lock,
-                            taskRequest.coin_amount_to_buy_in_trade_currency
+                            taskRequest.coin_amount_to_buy_in_trade_currency,
+                            taskRequest.use_absolute_stop_loss,
+                            taskRequest.absolute_stop_loss_value
                         )
                     )
         except Exception as e:
@@ -380,7 +382,9 @@ class NantucketBot:
                     taskRequest.buy_lock_level_step,
                     taskRequest.buy_trigger_minus,
                     taskRequest.buy_start_lock,
-                    taskRequest.coin_amount_to_buy_in_trade_currency
+                    taskRequest.coin_amount_to_buy_in_trade_currency,
+                    taskRequest.use_absolute_stop_loss,
+                    taskRequest.absolute_stop_loss_value
                 )
 
                 if stop_task is not None:

@@ -266,6 +266,9 @@ class BotsManager:
             buy_lock_level_step=float(task.buy_lock_level_step),
             buy_trigger_minus=float(task.buy_trigger_minus),
             buy_start_lock=float(task.buy_start_lock),
+
+            use_absolute_stop_loss=task.use_absolute_stop_loss,
+            absolute_stop_loss_value=float(task.absolute_stop_loss_value)
         )
 
 
