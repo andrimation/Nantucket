@@ -115,6 +115,9 @@ class Task(Base):
     buy_trigger_minus = Column(Float, nullable=False)
     buy_start_lock = Column(Float, nullable=False)
 
+    use_absolute_stop_loss = Column(Boolean,nullable=False,default=False,server_default=expression.false())
+    absolute_stop_loss_value = Column(Float, nullable=False,server_default=expression.text("0.0"))
+
     # Ulepszenie cooldowna - zapisuje ostatni stan ?
     # coolDownSeconds = Column(Integer, nullable=False, default=3600)
     # lastExecutionTimestamp = Column(Integer, nullable=True)  # unix time
@@ -141,6 +144,9 @@ class CreateTaskReq(BaseModel):
     sell_or_buy: str
     if_one_sell: bool
     price_tick_size: Decimal
+
+    use_absolute_stop_loss: bool
+    absolute_stop_loss_value: float
 
     class Config:
         from_attributes = True
@@ -175,6 +181,9 @@ class TaskResponseLight(BaseModel):
 
     sell_or_buy: str
     if_one_sell: bool
+
+    use_absolute_stop_loss: bool
+    absolute_stop_loss_value: float
 
     class Config:
         from_attributes = True

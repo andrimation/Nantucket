@@ -40,6 +40,9 @@ class TaskPayload(BaseModel):
     buy_trigger_minus: float
     buy_start_lock: float
 
+    use_absolute_stop_loss: bool
+    absolute_stop_loss_value: float
+
 class TaskList(BaseModel):
     tasks: List[TaskPayload]
 
@@ -56,6 +59,9 @@ class TaskResponseLight(BaseModel):
 
     sell_or_buy: str
     if_one_sell: bool
+
+    use_absolute_stop_loss: bool
+    absolute_stop_loss_value: float
 
     class Config:
         from_attributes = True

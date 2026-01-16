@@ -34,7 +34,9 @@ class StopLossTask:
                  BuyLockLevelStep=2.5,
                  BuyTriggerMinus=1.5,
                  BuyStartLock=3.5,
-                 coin_amount_to_buy_in_trade_currency=0
+                 coin_amount_to_buy_in_trade_currency=0,
+                 use_absolute_stop_loss = False,
+                 absolute_stop_loss_value = 0
                  ):
         # Tu brakowało coin amount to buy in trade currency - wiec jak odtwarzaliśmy taska, to nie przypisywało tej wartości
         self.id = id
@@ -65,9 +67,11 @@ class StopLossTask:
         self.triggerBuyOrSell = False
         self.stop_task = False
 
+        self.use_absolute_stop_loss = use_absolute_stop_loss
+        self.absolute_stop_loss_value = absolute_stop_loss_value
+
         # triggerBuyOrSell: bool
         # coolDownStoper: int
-
 
         # DODAĆ TWORZENIE TRAILINGÓW W JAKIMŚ ODPOWIEDNIM MIEJSCU!!!!!
         # self.trailingLevelsSell = generate_stop_loss_levels(SellLockLevelStep,SellTriggerMinus,SellStartLock)
