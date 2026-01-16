@@ -17,8 +17,12 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed: str) -> bool:
     return pwd_context.verify(password, hashed)
 
-def create_token(user_id: int) -> str:
-    return jwt.encode({"sub": str(user_id)}, SECRET_KEY, algorithm=ALGORITHM)
+def create_token(user_id: int, email: str) -> str:
+    payload = {
+        "sub": str(user_id),
+        "email": email,
+    }
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 def decode_token(token: str) -> int:
     try:
@@ -32,6 +36,9 @@ def get_current_user_id_from_jwt(
 ):
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = int(payload["sub"])
+        email = payload["email"]
+        return {"user_id":user_id,"email":email}
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid or missing token")
 

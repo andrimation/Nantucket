@@ -100,6 +100,8 @@ info z binance o wszystkich parach +
 - Wszystkie funkcje - włacznie z tymi db wsadzić w try except i robić printa exception - z dodaniem "EXCEPTION na początku"
      except Exception as e:
      print("EXCEPTION set_user_new_password ",e)
+- usunąć ustawienia testowe
+
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -108,9 +110,8 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-     - usunąć ustawienia testowe !
-
-
+            - zakładka kontakt
+            - dodać email do jwt, żeby nie trzeba było pobierać go z bazy !
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
@@ -120,7 +121,6 @@ W TRAKCIE :
 
         - wszystko na angielski
 
-        - zakładka kontakt
 
         - firewall i security !
 

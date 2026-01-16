@@ -94,3 +94,20 @@ Nantucket Team
 """)
 
     await execute_send(message)
+
+async def send_email_to_nantucket(emailTo: str,emailFrom: str, topic: str,messageBody: str):
+
+    message = EmailMessage()
+    message["From"] = SMTP_FROM
+    message["To"] = emailTo
+    message["Subject"] = topic
+
+    # Dodaj te linie:
+    message["Date"] = formatdate(localtime=True)
+    message["Message-ID"] = make_msgid(domain="nantucket.com.pl")
+
+    messageText = f"Email from:  {emailFrom} \n\n\n{messageBody}"
+    # Reszta bez zmian...
+    message.set_content(messageText)
+
+    await execute_send(message)

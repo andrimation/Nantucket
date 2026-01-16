@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .APIKeysFunctions import check_if_binance_api_key_correct,decrypt
 from .auth_functions import hash_password,validate_password_strength,get_current_user_id_from_jwt
 import stripe
-from .email_service import send_activation_email,send_reset_password_email
+from .email_service import send_activation_email,send_reset_password_email,send_email_to_nantucket
 from datetime import datetime, UTC
 from fastapi.responses import RedirectResponse
 from .auth_functions import create_token,decode_token
@@ -37,7 +37,8 @@ from .models import (User,
                      UserIdRequest,
                      ChangePasswordRequest,
                      ResetPasswordRequest,
-                     SetResetPasswordRequest)
+                     SetResetPasswordRequest,
+                     MessageToNantucket)
 
 from .database_functions import (create_user,
                                  get_user_by_id,
@@ -364,6 +365,16 @@ async def delete_user_account(
         print(" NANTUCKET_LOG: backend: delete_user_account: ", e)
         raise HTTPException(500, "Failed to delete user.")
 
+@app.post("/sent_message_to_nantucket")
+async def send_message_to_nantucket(req: MessageToNantucket,background_tasks: BackgroundTasks,user = Depends(get_current_user_id_from_jwt)):
+    try:
+        sender_email = user["email"]
+        background_tasks.add_task(send_email_to_nantucket,"a-osiecki@o2.pl",sender_email,req.topic,req.message)
+        return {"status": "ok"}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: send_message_to_nantucket: ", e)
+        raise HTTPException(500, "Could not send message.")
+
 ##### BOT #####
 
 @app.post("/start_bot_for_current_user")
@@ -445,8 +456,9 @@ async def stop_and_delete_bot(user_id:int):
     await delete_bot_for_user(user_id)
 
 @app.get("/get_current_user_bot_status")
-async def get_current_user_bot_status(user_id=Depends(get_current_user_id_from_jwt)):
+async def get_current_user_bot_status(user=Depends(get_current_user_id_from_jwt)):
     try:
+        user_id = user["id"]
         resp = await http_get(
             f"http://bot_manager:9001/get_user_bot_status/{user_id}",
             headers={
@@ -593,8 +605,9 @@ async def send_manager_tasks_to_remove_and_update(tasksToRemoveInBot = None,task
         print(e)
 
 @app.get("/get_task_by_id/{task_id}", response_model=TaskResponse)
-def get_task(task_id: int, db: Session = Depends(get_db), user_id=Depends(get_current_user_id_from_jwt)):
+def get_task(task_id: int, db: Session = Depends(get_db), user=Depends(get_current_user_id_from_jwt)):
     try:
+        user_id = user["id"]
         task = get_task_by_id(db, task_id, user_id)
         return task
     except Exception as e:
@@ -607,8 +620,9 @@ def get_user_tasks(db: Session = Depends(get_db), user=Depends(get_current_user)
     return tasks
 
 @app.get("/get_user_tasks_light", response_model=list[TaskResponseLight])
-async def get_user_tasks_light(db: Session = Depends(get_db), user_id=Depends(get_current_user_id_from_jwt)):
+async def get_user_tasks_light(db: Session = Depends(get_db), user=Depends(get_current_user_id_from_jwt)):
     try:
+        user_id = user["id"]
         tasks = await http_get(
             f"http://bot_manager:9001/get_ui_tasks_info/{user_id}",
             headers={

@@ -196,6 +196,10 @@ class SetResetPasswordRequest(BaseModel):
     token: str
     new_password: str
 
+class MessageToNantucket(BaseModel):
+    topic: str
+    message: str
+
 
 
 
