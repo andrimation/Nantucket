@@ -94,9 +94,10 @@ class StopLossTask:
     def CheckIfSellOrBuyTrigger(self):
         try:
             # Absolute stop loss
-            if self.use_absolute_stop_loss and self.current_profit_percentage <= -abs(self.absolute_stop_loss_value):
-                self.triggerBuyOrSell = True
-                return
+            if self.sell_or_buy == "SELL":
+                if self.use_absolute_stop_loss and self.current_profit_percentage <= -abs(self.absolute_stop_loss_value):
+                    self.triggerBuyOrSell = True
+                    return
 
             if self.current_trailing_level > 0:
                 if self.sell_or_buy == "SELL":
