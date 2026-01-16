@@ -151,6 +151,7 @@ def register(req: RegisterRequest, background_tasks: BackgroundTasks,db: Session
 
         user = sync_register_user_logic( db, req)
         background_tasks.add_task(send_activation_email,user.email, user.activation_token)
+        background_tasks.add_task(send_email_to_nantucket,"a-osiecki@o2.pl",user.email,"Nowe konto !!",f"Mamy nowego usera o nazwie {user.username}!!")
 
         return {"status": "registered"}
     except HTTPException as he:
