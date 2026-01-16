@@ -458,7 +458,7 @@ async def stop_and_delete_bot(user_id:int):
 @app.get("/get_current_user_bot_status")
 async def get_current_user_bot_status(user=Depends(get_current_user_id_from_jwt)):
     try:
-        user_id = user["id"]
+        user_id = user["user_id"]
         resp = await http_get(
             f"http://bot_manager:9001/get_user_bot_status/{user_id}",
             headers={
@@ -607,7 +607,7 @@ async def send_manager_tasks_to_remove_and_update(tasksToRemoveInBot = None,task
 @app.get("/get_task_by_id/{task_id}", response_model=TaskResponse)
 def get_task(task_id: int, db: Session = Depends(get_db), user=Depends(get_current_user_id_from_jwt)):
     try:
-        user_id = user["id"]
+        user_id = user["user_id"]
         task = get_task_by_id(db, task_id, user_id)
         return task
     except Exception as e:
@@ -622,7 +622,7 @@ def get_user_tasks(db: Session = Depends(get_db), user=Depends(get_current_user)
 @app.get("/get_user_tasks_light", response_model=list[TaskResponseLight])
 async def get_user_tasks_light(db: Session = Depends(get_db), user=Depends(get_current_user_id_from_jwt)):
     try:
-        user_id = user["id"]
+        user_id = user["user_id"]
         tasks = await http_get(
             f"http://bot_manager:9001/get_ui_tasks_info/{user_id}",
             headers={
