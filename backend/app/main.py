@@ -369,7 +369,7 @@ async def delete_user_account(
 async def send_message_to_nantucket(req: MessageToNantucket,background_tasks: BackgroundTasks,user = Depends(get_current_user_id_from_jwt)):
     try:
         sender_email = user["email"]
-        background_tasks.add_task(send_email_to_nantucket,"a-osiecki@o2.pl",sender_email,req.topic,req.message)
+        background_tasks.add_task(send_email_to_nantucket,"a-osiecki@o2.pl",sender_email,req.Subject,req.Message)
         return {"status": "ok"}
     except Exception as e:
         print(" NANTUCKET_LOG: backend: send_message_to_nantucket: ", e)
