@@ -103,8 +103,8 @@ REVERSE_PRICE_MAP = {v: k for k, v in PRICE_MAP.items()}
 
 SUBSCRIPTION_TYPE_TASKS_MAP = {
     "Test": 2,
-    "Lite": 3,
-    "Medium": 10,
+    "Lite": 5,
+    "Medium": 15,
     "Full": 35
 }
 
@@ -125,28 +125,18 @@ def verify_internal_call(x_internal_key: str = Header(None)):
 def sync_register_user_logic(db: Session, req: RegisterRequest):
     # 1. Sprawdzanie duplikatów wewnątrz jednego bloku sync
     try:
-    # TEST
-        if not req.username.endswith("_test"):
-            if get_user_by_username(db, req.username):
-                raise HTTPException(400, "Username already used")
-            if get_user_by_email(db, req.email):
-                raise HTTPException(400, "Email already used")
-            if get_user_by_phone(db, req.phone):
-                raise HTTPException(400, "Phone already used")
+        if get_user_by_username(db, req.username):
+            raise HTTPException(400, "Username already used")
+        if get_user_by_email(db, req.email):
+            raise HTTPException(400, "Email already used")
+        if get_user_by_phone(db, req.phone):
+            raise HTTPException(400, "Phone already used")
 
-            user = create_user(db, req.username, req.password, req.email, req.phone)
+        user = create_user(db, req.username, req.password, req.email, req.phone)
 
-            # TEST
-            if user.username.endswith("_test"):
-                user.APIKeyPublic = "test"
-                user.APIKeyPrivate = "test"
-                user.subscription_status = "active"
-                user.subscription_type = "Full"
-                user.is_active = True
-
-            db.commit()
-            db.refresh(user)
-            return user
+        db.commit()
+        db.refresh(user)
+        return user
     except Exception as e:
         db.rollback()
         print(" NANTUCKET_LOG: backend: sync_register_user_logic: ", e)
@@ -159,9 +149,8 @@ def register(req: RegisterRequest, background_tasks: BackgroundTasks,db: Session
             raise HTTPException(400, "Password is too weak")
 
         user = sync_register_user_logic( db, req)
-        # TEST
-        if not user.username.endswith("_test"):
-            background_tasks.add_task(send_activation_email,user.email, user.activation_token)
+        background_tasks.add_task(send_activation_email,user.email, user.activation_token)
+
         return {"status": "registered"}
     except HTTPException as he:
         raise he  # Przekazujemy znane błędy (np. 400 Bad Request)
@@ -389,14 +378,8 @@ async def start_bot_for_current_user(user=Depends(get_current_user)):
                 detail="Provide API keys"
             )
 
-        # TEST
-        if not user.username.endswith("_test"):
-            # TO POWINNO WYKONAC SIE NORMALNIE !!
-            decrypted_api_public = decrypt(user.APIKeyPublic)
-            decrypted_api_private = decrypt(user.APIKeyPrivate)
-        else:
-            decrypted_api_public = user.APIKeyPublic
-            decrypted_api_private = user.APIKeyPrivate
+        decrypted_api_public = decrypt(user.APIKeyPublic)
+        decrypted_api_private = decrypt(user.APIKeyPrivate)
 
         if decrypted_api_private is not "" and decrypted_api_public is not "":
             try:

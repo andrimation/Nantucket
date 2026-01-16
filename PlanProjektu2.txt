@@ -97,6 +97,9 @@ info z binance o wszystkich parach +
 - dodać try except do userow - zeby nie umierali po failach !
 - Zrobić statystykę zleceń binance w ciągu minuty - żeby móc śledzić na bieżąco jak wygląda zbliżanie się do
   granicy zablokowania przez binance
+- Wszystkie funkcje - włacznie z tymi db wsadzić w try except i robić printa exception - z dodaniem "EXCEPTION na początku"
+     except Exception as e:
+     print("EXCEPTION set_user_new_password ",e)
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -105,9 +108,9 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-     - Wszystkie funkcje - włacznie z tymi db wsadzić w try except i robić printa exception - z dodaniem "EXCEPTION na początku"
-          except Exception as e:
-          print("EXCEPTION set_user_new_password ",e)
+     - usunąć ustawienia testowe !
+
+
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
@@ -147,6 +150,8 @@ W TRAKCIE :
     - dodać logowanie - google, apple i github.
 
     - zamiast ID taska, dodać status taska - czy jest active, czy cooldown, czy error czy coś innego
+
+    - dodac kolejkę, zeby endpoint przyjmował tylko zlecenia, a do db odzywa sie kolejka
 
     - dodać stronę owned coins
     - dodać stronę stats

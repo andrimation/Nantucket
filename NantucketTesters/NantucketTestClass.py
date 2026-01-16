@@ -2,12 +2,12 @@ import random
 
 import requests
 import time
-from BinancePrices import get_random_usd_pair_price
+from BinancePrices import binanceDataObj
 from datetime import datetime, timedelta, UTC
 from TaskSettings import tasksSettings
 from http_client import http_get,http_post
 import asyncio
-from BinancePrices import binance_price_stream
+
 
 BASE = "https://nantucket.com.pl/api"
 
@@ -146,7 +146,7 @@ class NantucketTestUser:
         try:
             randomNum = random.randint(0,100)
             if randomNum > 80:
-                pair_price = binance_price_stream.get_random_usd_pair_price()
+                pair_price = await binanceDataObj.get_random_usd_pair_price()
                 randomSettings = random.choice(tasksSettings)
 
                 payload = {

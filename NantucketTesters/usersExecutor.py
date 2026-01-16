@@ -78,7 +78,7 @@ async def main():
     tasks = []
     for u in existing:
         tasks.append(asyncio.create_task(start_user(u)))
-        await asyncio.sleep(0.2)  # throttle jak wcześniej (1 user / sek)
+        await asyncio.sleep(0.3)  # throttle jak wcześniej (1 user / sek)
 
     print("All users started.")
 
