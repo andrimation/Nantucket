@@ -113,6 +113,8 @@ except Exception as e:
 - dodać żeby wysłanie mailu kontakt było możliwe dopiero po opłaceniu subskrypcji.
 - DODAĆ IP Servera info!
 - dodać subskrypcję test - bardzo tanią - 1-2 taski. I nieco obniżyć ceny. Niech max będzie po 15 E
+- informacje o licencji i o ryzyku przy zakładaniu konta i przy opłacie subskrypcji !
+- Dodać zakładkę regulamint/terms
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -121,16 +123,17 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - informacje o licencji i o ryzyku przy zakładaniu konta i przy opłacie subskrypcji !
+    - dodać stronę release notes + planowane upgrady ( planowane upgrady tylko dla subskrybujących )
+    - wszystko na angielski
+    - zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
+
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
 
-        - dodać stronę release notes + planowane upgrady
+        - przeszukać try: except: - czy czasem nie ukrywają komunikatów które powinny trafić do usera !!
 
         - wirtualne biuro
-
-        - wszystko na angielski
 
         - przetestować absolute stop loss
 
@@ -138,7 +141,7 @@ W TRAKCIE :
 
         - nagrać film instruktarzowy.
 
-        - zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
+        - jeszcze raz przeliczyć fee
 
         - zrobić testy takie, że robić screeny co userzy mają zapisane, jakie stany tasków itp - i resetować serwer i sprawdzać czy w
           db wszystko dobrze siedzi
@@ -152,7 +155,11 @@ W TRAKCIE :
 
     - uzyskać dodatkowe ID pd hetznera !!
 
+    - menu polskie i angielskie
+
     - logowanie google
+
+    - zrobić opcję blokowania konta na określony czas - i dać userowi możliwość wyboru pomiędzy kwotami za zwolnienie blokady.
 
     - zrobić monitorowanie bazy danych - badać jakie ustawienia z jakimi coinami działają najlepiej
 

@@ -224,7 +224,10 @@ def activate_account(token: str,background_tasks: BackgroundTasks,db: Session = 
             create_new_user_activation_token(db,user)
             background_tasks.add_task(send_activation_email,user.email, user.activation_token)
             raise HTTPException(400, "Activation link expired. New activation link send. Please check your email")
-
+    except HTTPException as e:
+        print(" NANTUCKET_LOG: backend: login: ", e)
+        raise e
+    try:
         activate_user_in_db(db,user)
         db.commit()
 
@@ -309,6 +312,9 @@ def set_new_password(req: ChangePasswordRequest,db: Session = Depends(get_db), u
         else:
             db.rollback()
             raise HTTPException(status_code=500, detail="Failed to set new password!")
+    except HTTPException as he:
+        print(" NANTUCKET_LOG: backend: set_new_password: ", he)
+        raise he  #
     except Exception as e:
         db.rollback()
         print(" NANTUCKET_LOG: backend: set_new_password: ", e)
@@ -330,6 +336,10 @@ def send_reset_password_link(req: ResetPasswordRequest,background_tasks: Backgro
                 return {"status":"Password reset link sent. Please check the email address you used to register your account."}
             else:
                 return {"status":"Something went wrong.. Please try again later."}
+
+    except HTTPException as he:
+        print(" NANTUCKET_LOG: backend: send_reset_password_link: ", he)
+        raise he  #
     except Exception as e:
         print(" NANTUCKET_LOG: backend: send_reset_password_link: ", e)
         raise HTTPException(500, "Failed to create password reset link.")
@@ -362,6 +372,9 @@ def reset_set_new_password(req: SetResetPasswordRequest, db: Session = Depends(g
         else:
             db.rollback()
             raise HTTPException(400, "Something went wrong. Please try again later..")
+    except HTTPException as he:
+        print(" NANTUCKET_LOG: backend: reset_set_new_password: ", he)
+        raise he
     except Exception as e:
         db.rollback()
         print(" NANTUCKET_LOG: backend: reset_set_new_password: ", e)
@@ -430,6 +443,10 @@ async def start_bot_for_current_user(user=Depends(get_current_user)):
                 return {"status": False}
 
         return {"status": False}
+
+    except HTTPException as he:
+        print(" NANTUCKET_LOG: backend: start_bot_for_current_user: ", he)
+        raise he
     except Exception as e:
         print(" NANTUCKET_LOG: backend: start_bot_for_current_user: ", e)
         raise HTTPException(500, "Failed to start bot.")
