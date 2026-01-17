@@ -217,9 +217,9 @@ def activate_account(token: str,background_tasks: BackgroundTasks,db: Session = 
         raise HTTPException(500, "Failed to activate account")
 
 @app.get("/get_current_user_subscription_status")
-def get_current_user_subscription_status(user: User = Depends(get_current_user)):
+def get_current_user_subscription_status(user = Depends(get_current_user_id_from_jwt)):
     try:
-        status = user.subscription_status
+        status = user["subscriptionStatus"]
         return {"status":status}
     except Exception as e:
         print(" NANTUCKET_LOG: backend: get_current_user_subscription_status: ",e)
