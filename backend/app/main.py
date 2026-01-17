@@ -182,29 +182,35 @@ def login(
     try:
         username = form.username
         password = form.password
-
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: login: - exception 1", e)
+        raise HTTPException(500, "Something went wrong")
+    try:
         user = get_user_by_username(db, username)
         if not user:
             print(" NANTUCKET_LOG: no user")
-            raise HTTPException(400, "Invalid credentials")
+            raise HTTPException(401, "Invalid credentials")
 
         if not verify_password(password, user.password_hash):
             print(" NANTUCKET_LOG: wrong password")
-            raise HTTPException(400, "Invalid credentials")
+            raise HTTPException(401, "Invalid credentials")
 
         if not user.is_active and username != "andrik":
             if user.activation_token_expires < datetime.now(UTC):
                 create_new_user_activation_token(db, user)
                 background_tasks.add_task(send_activation_email, user.email, user.activation_token)
-                raise HTTPException(400, "Activation expired, new link sent")
+                raise HTTPException(403, "Activation expired, new link sent")
             else:
-                raise HTTPException(400, "Account not activated")
-
+                raise HTTPException(403, "Account not activated")
+    except HTTPException as e:
+        print(" NANTUCKET_LOG: backend: login: ",e)
+        raise e
+    try:
         allowed_tasks = SUBSCRIPTION_TYPE_TASKS_MAP.get(user.subscription_type, 0)
         token = create_token(user.id,user.email,user.subscription_status,user.subscription_type,allowed_tasks)
         return {"access_token": token, "token_type": "bearer"}
     except Exception as e:
-        print(" NANTUCKET_LOG: backend: login: ",e)
+        print(" NANTUCKET_LOG: backend: login: tworzenie tokena i cos z allowed tasks - tam szukaj",e)
         raise HTTPException(500, "Failed to login")
 
 @app.get("/activate")
