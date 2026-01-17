@@ -186,7 +186,8 @@ def login(
             else:
                 raise HTTPException(400, "Account not activated")
 
-        token = create_token(user.id,user.email)
+        allowed_tasks = SUBSCRIPTION_TYPE_TASKS_MAP.get(user.subscription_type, 0)
+        token = create_token(user.id,user.email,user.subscription_status,user.subscription_type,allowed_tasks)
         return {"access_token": token, "token_type": "bearer"}
     except Exception as e:
         print(" NANTUCKET_LOG: backend: login: ",e)
