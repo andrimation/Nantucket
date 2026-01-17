@@ -95,7 +95,7 @@ router = APIRouter()
 
 #Prices Map
 PRICE_MAP = {
-    "Test": "price_1SlXVD1GMpVmNG8NmGpXpAaR",
+    "Mini": "price_1SqWLe1GMpVmNG8NSkaMCtNc",
     "Lite": "price_1SZFLf1GMpVmNG8NYgpkY3i9",
     "Medium": "price_1SZs6N1GMpVmNG8NRsEUOlWo",
     "Full": "price_1SZs6s1GMpVmNG8N4ghtDMvu",
@@ -103,10 +103,10 @@ PRICE_MAP = {
 REVERSE_PRICE_MAP = {v: k for k, v in PRICE_MAP.items()}
 
 SUBSCRIPTION_TYPE_TASKS_MAP = {
-    "Test": 2,
+    "Mini": 2,
     "Lite": 5,
     "Medium": 15,
-    "Full": 35
+    "Full": 30
 }
 
 # MODELE

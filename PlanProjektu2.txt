@@ -109,7 +109,9 @@ except Exception as e:
     db.rollback()
     print("EXCEPTION set_user_new_password ",e)
     return False
- - dodać absolute stop loss
+- dodać absolute stop loss
+- dodać żeby wysłanie mailu kontakt było możliwe dopiero po opłaceniu subskrypcji.
+
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -118,14 +120,12 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - dodać żeby wysłanie mailu kontakt było możliwe dopiero po opłaceniu subskrypcji.
-
-    - dodać subskrypcję trial i nieco obniżyć ceny
+    - dodać subskrypcję test - bardzo tanią - 1-2 taski. I nieco obniżyć ceny. Niech max będzie po 15 E
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
 
-        - dodać stronę release notes
+        - dodać stronę release notes + planowane upgrady
 
         - informacje o licencji i o ryzyku przy zakładaniu konta i przy opłacie subskrypcji !
 
@@ -142,8 +142,6 @@ W TRAKCIE :
         - zrobić testy takie, że robić screeny co userzy mają zapisane, jakie stany tasków itp - i resetować serwer i sprawdzać czy w
           db wszystko dobrze siedzi
 
-        - logowanie google
-
     użyć networks pomiędzy kontenerami
                       internal_net:
                         driver: bridge
@@ -152,6 +150,10 @@ W TRAKCIE :
     - zrobić rate limit - żeby boty nie mogły napierdzielać do mnie maili
 
     - uzyskać dodatkowe ID pd hetznera !!
+
+    - logowanie google
+
+    - zrobić monitorowanie bazy danych - badać jakie ustawienia z jakimi coinami działają najlepiej
 
     - dodać valid time dla tokenu ! - i niech wylogowuje po jego zakończeniu
 
