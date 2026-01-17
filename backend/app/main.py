@@ -169,6 +169,7 @@ def register(req: RegisterRequest,request:Request,background_tasks: BackgroundTa
 
         return {"status": "registered"}
     except HTTPException as he:
+        print("NANTUCKET: backend: register: ",he)
         raise he  # Przekazujemy znane błędy (np. 400 Bad Request)
     except Exception:
         return {"status": "Something went wrong. Failed to register :("}
@@ -757,6 +758,10 @@ def cancel_subscription_at_period_end(user: User):
             sub_id,
             cancel_at_period_end=True
         )
+
+    except HTTPException as he:
+        print("NANTUCKET: backend: cancel_subscription_at_period_end: ",he)
+        raise he
     except Exception as e:
         print(" NANTUCKET_LOG: cancel_subscription_at_period_end ", e)
         raise HTTPException(500, "Failed to cancel subscription at period end.")
