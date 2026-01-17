@@ -15,7 +15,7 @@ FORGOT_PASSWORD_TOKEN_TTL_HOURS = 0.25
 ## OTRYOWAĆ WSZYSTKO W DB I ZROBIĆ db.rollback() czy jakoś tak w except !!
 
 ################ USERS ###################
-def create_user(db: Session, username: str, password: str, email: str, phone: str,terms_accepted:bool,terms_accepted_version: str):
+def create_user(db: Session, username: str, password: str, email: str, phone: str,terms_accepted:bool,terms_accepted_version: str,registered_from_ip:str):
     hashed = hash_password(password)
     user = User(
         username=username,
@@ -27,7 +27,8 @@ def create_user(db: Session, username: str, password: str, email: str, phone: st
         activation_token_expires = (datetime.now(UTC) + timedelta(hours=ACTIVATION_TOKEN_TTL_HOURS)),
         terms_accepted = terms_accepted,
         terms_accepted_version = terms_accepted_version,
-        terms_accepted_date = datetime.now(UTC)
+        terms_accepted_date = datetime.now(UTC),
+        registered_from_ip = registered_from_ip
     )
     db.add(user)
     return user

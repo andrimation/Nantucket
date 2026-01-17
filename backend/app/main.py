@@ -18,7 +18,7 @@ from .email_service import send_activation_email,send_reset_password_email,send_
 from datetime import datetime, UTC
 from fastapi.responses import RedirectResponse
 from .auth_functions import create_token,decode_token
-from fastapi import BackgroundTasks
+from fastapi import BackgroundTasks,Request
 from fastapi.concurrency import run_in_threadpool
 from .http_client import http_get,http_post
 import os
@@ -122,8 +122,20 @@ def verify_internal_call(x_internal_key: str = Header(None)):
     if x_internal_key != INTERNAL_KEY:
         raise HTTPException(status_code=403, detail="Forbidden")
 
+def get_client_ip(request: Request) -> str:
+    x_forwarded_for = request.headers.get("x-forwarded-for")
+    if x_forwarded_for:
+        return x_forwarded_for.split(",")[0].strip()
+    x_real_ip = request.headers.get("x-real-ip")
+    if x_real_ip:
+        return x_real_ip
+    if request.client:
+        return request.client.host
+
+    return "unknown"
+
 # LOGIN<USER<AUTH<REGISTER ITP !
-def sync_register_user_logic(db: Session, req: RegisterRequest):
+def sync_register_user_logic(db: Session, req: RegisterRequest, request:Request):
     # 1. Sprawdzanie duplikatów wewnątrz jednego bloku sync
     try:
         if get_user_by_username(db, req.username):
@@ -134,8 +146,8 @@ def sync_register_user_logic(db: Session, req: RegisterRequest):
             raise HTTPException(400, "Phone already used")
         if not req.terms_accepted:
             raise HTTPException(422, "Terms must be accepted")
-
-        user = create_user(db, req.username, req.password, req.email, req.phone,req.terms_accepted,req.terms_accepted_version)
+        user_ip = get_client_ip(request)
+        user = create_user(db, req.username, req.password, req.email, req.phone,req.terms_accepted,req.terms_accepted_version,user_ip)
 
         db.commit()
         db.refresh(user)
@@ -146,12 +158,12 @@ def sync_register_user_logic(db: Session, req: RegisterRequest):
 
 
 @app.post("/register")
-def register(req: RegisterRequest, background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
+def register(req: RegisterRequest,request:Request,background_tasks: BackgroundTasks,db: Session = Depends(get_db)):
     try:
         if not validate_password_strength(req.password):
             raise HTTPException(400, "Password is too weak")
 
-        user = sync_register_user_logic( db, req)
+        user = sync_register_user_logic(db,req,request)
         background_tasks.add_task(send_activation_email,user.email, user.activation_token)
         background_tasks.add_task(send_email_to_nantucket,"a-osiecki@o2.pl",user.email,"Nowe konto !!",f"Mamy nowego usera o nazwie {user.username}!!")
 

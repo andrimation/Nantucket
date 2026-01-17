@@ -53,6 +53,8 @@ class User(Base):
     terms_accepted_version = Column(String, unique=False, index=True, nullable=True)
     terms_accepted_date = Column(DateTime(timezone=True), nullable=True)
 
+    registered_from_ip = Column(String, unique=False,index=False,nullable=True)
+
     # relacja 1-wiele: user → tasks
     tasks = relationship("Task", back_populates="owner", cascade="all, delete-orphan")
 
