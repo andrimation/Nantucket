@@ -132,8 +132,10 @@ def sync_register_user_logic(db: Session, req: RegisterRequest):
             raise HTTPException(400, "Email already used")
         if get_user_by_phone(db, req.phone):
             raise HTTPException(400, "Phone already used")
+        if not req.terms_accepted:
+            raise HTTPException(422, "Terms must be accepted")
 
-        user = create_user(db, req.username, req.password, req.email, req.phone)
+        user = create_user(db, req.username, req.password, req.email, req.phone,req.terms_accepted,req.terms_accepted_version)
 
         db.commit()
         db.refresh(user)

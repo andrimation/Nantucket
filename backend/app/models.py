@@ -49,6 +49,10 @@ class User(Base):
     subscription_status = Column(String, unique=False, index=True, nullable=True)
     subscription_type = Column(String, unique=False, index=True, nullable=True)
 
+    terms_accepted  = Column(Boolean, nullable=False,default=False,server_default=expression.false())
+    terms_accepted_version = Column(String, unique=False, index=True, nullable=True)
+    terms_accepted_date = Column(DateTime(timezone=True), nullable=True)
+
     # relacja 1-wiele: user → tasks
     tasks = relationship("Task", back_populates="owner", cascade="all, delete-orphan")
 
@@ -80,6 +84,9 @@ class RegisterRequest(BaseModel):
     password: str
     email: str
     phone: str
+    terms_accepted: bool
+    terms_accepted_version: str
+
 
 class BinanceApiKeys(BaseModel):
     api_key_public: str

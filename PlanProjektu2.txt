@@ -111,7 +111,8 @@ except Exception as e:
     return False
 - dodać absolute stop loss
 - dodać żeby wysłanie mailu kontakt było możliwe dopiero po opłaceniu subskrypcji.
-
+- DODAĆ IP Servera info!
+- dodać subskrypcję test - bardzo tanią - 1-2 taski. I nieco obniżyć ceny. Niech max będzie po 15 E
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -120,16 +121,14 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - dodać subskrypcję test - bardzo tanią - 1-2 taski. I nieco obniżyć ceny. Niech max będzie po 15 E
-
-    - DODAĆ IP Servera info!
+    - informacje o licencji i o ryzyku przy zakładaniu konta i przy opłacie subskrypcji !
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
 
         - dodać stronę release notes + planowane upgrady
 
-        - informacje o licencji i o ryzyku przy zakładaniu konta i przy opłacie subskrypcji !
+        - wirtualne biuro
 
         - wszystko na angielski
 
