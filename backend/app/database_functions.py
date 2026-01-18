@@ -165,7 +165,8 @@ def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
 
         task_auto_delete = user.subscription_type == "True",
         task_creation_date = datetime.now(),
-        task_auto_delete_time = random.uniform(0.1,10)
+        # TEST range - dać więcej czasu !
+        task_auto_delete_time = random.uniform(0.05,0.1)
     )
 
     db.add(task)
@@ -234,6 +235,11 @@ def get_tasks_for_active_users(db: Session):
         .all()
     )
     return tasks
+
+def change_tasks_from_try_to_normal_subscription(db: Session,user_id:int):
+    tasks = get_tasks_for_user(db,user_id)
+    for task in tasks:
+        task.task_auto_delete = False
 
 def remove_task_from_db(task_id:int,db:Session):
     task = db.query(Task).filter(Task.id == task_id).first()

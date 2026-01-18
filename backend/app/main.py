@@ -63,7 +63,8 @@ from .database_functions import (create_user,
                                  set_user_new_password,
                                  create_user_forgot_password_token,
                                  delete_user_and_tasks,
-                                 activate_user_in_db
+                                 activate_user_in_db,
+                                 change_tasks_from_try_to_normal_subscription
                                  )
 
 # Sprawdzić o co chodzi z tym "CHANGE_THIS"
@@ -249,6 +250,15 @@ def get_current_user_subscription_status(user = Depends(get_current_user_id_from
     except Exception as e:
         print(" NANTUCKET_LOG: backend: get_current_user_subscription_status: ",e)
         raise HTTPException(500, "Failed to get subscription status")
+
+@app.get("/get_current_user_subscription_type")
+def get_current_user_subscription_status(user = Depends(get_current_user_id_from_jwt)):
+    try:
+        subscription_type = user["subscriptionOption"]
+        return {"type":subscription_type}
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: get_current_user_subscription_type: ",e)
+        raise HTTPException(500, "Failed to get subscription type")
 
 @app.get("/get_current_user_api_keys_status")
 def get_current_user_api_keys_status(user: User = Depends(get_current_user)):
@@ -812,11 +822,15 @@ def process_stripe_event_db_logic(db: Session, event_type: str, data: dict):
                 user.stripe_customer_id = data.get("customer")
                 user.subscription_id = data.get("subscription")
                 user.subscription_status = "active"
+                if user.subscription_type == "Try":
+                    change_tasks_from_try_to_normal_subscription(db, user)
 
         elif event_type == "invoice.paid":
             user = get_user_by_stripe_id(data.get("customer"))
             if user:
                 user.subscription_status = "active"
+                if user.subscription_type == "Try":
+                    change_tasks_from_try_to_normal_subscription(db, user)
 
         elif event_type == "invoice.payment_failed":
             user = get_user_by_stripe_id(data.get("customer"))

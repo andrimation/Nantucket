@@ -6,6 +6,7 @@ from binance.enums import *
 from StopLossTask import StopLossTask
 from models import TaskPayload
 from decimal import Decimal, ROUND_DOWN
+import datetime
 import random
 import time
 from OrederRateWindowCounterInst import ORDER_RATE_COUNTER
@@ -48,6 +49,10 @@ class NantucketBot:
             for task in tasks_snapshot:
                 if not task.stop_task and task.status == "active":
                     if task.pair in prices_snapshot.keys():
+                        # Remove passed Try license tasks
+                        if self.CheckIfRemoveTryLicenseTask(task):
+                            self.tasks_to_remove.add(task)
+                            continue
                         await self.execute_trade_logic(task,prices_snapshot)
                 else:
                     pass
@@ -135,6 +140,19 @@ class NantucketBot:
             return True
         else:
             return False
+
+    def CheckIfRemoveTryLicenseTask(self,stopLossTask: StopLossTask):
+        if not stopLossTask.task_auto_delete:
+            return False
+
+        if stopLossTask.task_creation_date is None or stopLossTask.task_auto_delete_time is None:
+            return False
+
+        elapsed_time = datetime.datetime.now() - stopLossTask.task_creation_date
+        delete_time = datetime.timedelta(hours=stopLossTask.task_auto_delete_time)
+
+        return elapsed_time >= delete_time
+
 
     async def put_queue_task(self,data ):
         try:
