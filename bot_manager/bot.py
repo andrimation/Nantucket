@@ -222,7 +222,7 @@ class NantucketBot:
                                     result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,stopLossTask.coin_amount_to_buy_in_trade_currency)
                                 except:
                                 # 2 Próba zakupu z odjęciem fee - jeśli jest ten rzadki przypadek ze pobiera fee w USDC przy zakupie
-                                    buy_amount_minus_fee = stopLossTask.coin_amount_to_buy_in_trade_currency - (stopLossTask.coin_amount_to_buy_in_trade_currency * 0.0015)
+                                    buy_amount_minus_fee = stopLossTask.coin_amount_to_buy_in_trade_currency - (stopLossTask.coin_amount_to_buy_in_trade_currency * 0.001)
                                     result = await self.place_buy_market_order_for_usdc_amount_2(stopLossTask.pair,buy_amount_minus_fee)
                             except Exception as e:
                                 self.fail_task(stopLossTask,e)
