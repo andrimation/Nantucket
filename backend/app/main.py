@@ -823,14 +823,14 @@ def process_stripe_event_db_logic(db: Session, event_type: str, data: dict):
                 user.subscription_id = data.get("subscription")
                 user.subscription_status = "active"
                 if user.subscription_type == "Try":
-                    change_tasks_from_try_to_normal_subscription(db, user)
+                    change_tasks_from_try_to_normal_subscription(db, user.id)
 
         elif event_type == "invoice.paid":
             user = get_user_by_stripe_id(data.get("customer"))
             if user:
                 user.subscription_status = "active"
                 if user.subscription_type == "Try":
-                    change_tasks_from_try_to_normal_subscription(db, user)
+                    change_tasks_from_try_to_normal_subscription(db, user.id)
 
         elif event_type == "invoice.payment_failed":
             user = get_user_by_stripe_id(data.get("customer"))
