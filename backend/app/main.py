@@ -103,7 +103,7 @@ PRICE_MAP = {
 REVERSE_PRICE_MAP = {v: k for k, v in PRICE_MAP.items()}
 
 SUBSCRIPTION_TYPE_TASKS_MAP = {
-    "Mini": 2,
+    "Try": 2,
     "Lite": 5,
     "Medium": 15,
     "Full": 30
@@ -414,7 +414,7 @@ async def send_message_to_nantucket(req: MessageToNantucket,background_tasks: Ba
 ##### BOT #####
 
 @app.post("/start_bot_for_current_user")
-async def start_bot_for_current_user(user=Depends(get_current_user)):
+async def start_bot_for_current_user(user: User=Depends(get_current_user)):
     try:
         if user.subscription_status != "active":
             raise HTTPException(status_code=400, detail="Subscription is not active!")
@@ -687,6 +687,30 @@ def all_bots_start_tasks_request(db: Session = Depends(get_db),_=Depends(verify_
 def delete_tasks(task_ids: list[int], db: Session):
     for task_id in task_ids:
         remove_task_from_db(task_id, db)
+
+# Test Subscription
+@app.post("/get_test_subscription")
+async def get_user_tasks(db: Session = Depends(get_db), user=Depends(get_current_user)):
+    try:
+        if user.subscription_status != "active":
+           
+            if user.subscription_type in ["Lite","Medium","Full"]:
+
+                await delete_user_tasks_in_db(db, user.id)
+                await delete_bot_for_user(user.id)
+                await start_bot_for_current_user(user)
+
+            user.subscription_status = "active"
+            user.subscription_type = "Try"
+
+            db.commit()
+            return {"status":"Try subscription active"}
+        else:
+            return {"status": "Cant subscribe 'Try'"}
+    except Exception as e:
+        db.rollback()
+        print(" NANTUCKET_LOG: backend: get_test_subscription: ",e)
+        raise HTTPException(500, "Failed to get test subscription.")
 
 
 # Payments router

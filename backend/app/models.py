@@ -127,6 +127,10 @@ class Task(Base):
     use_absolute_stop_loss = Column(Boolean,nullable=False,default=False,server_default=expression.false())
     absolute_stop_loss_value = Column(Float, nullable=False,server_default=expression.text("0.0"))
 
+    task_creation_date = Column(DateTime(timezone=True), nullable=False)
+    task_auto_delete = Column(Boolean,nullable=False)
+    task_auto_delete_time = Column(Float, nullable=False,server_default=expression.text("0.0"))
+
     # Ulepszenie cooldowna - zapisuje ostatni stan ?
     # coolDownSeconds = Column(Integer, nullable=False, default=3600)
     # lastExecutionTimestamp = Column(Integer, nullable=True)  # unix time
@@ -157,12 +161,16 @@ class CreateTaskReq(BaseModel):
     use_absolute_stop_loss: bool
     absolute_stop_loss_value: float
 
+    task_auto_delete: Optional[bool]
+
     class Config:
         from_attributes = True
 
 class TaskResponse(CreateTaskReq):
     id: int
     owner_id: int
+    task_creation_date:Optional[datetime]
+    task_auto_delete_time: Optional[float]
 
     # pozwala na automatyczny odczyt z bazy
     class Config:

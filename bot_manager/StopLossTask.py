@@ -25,6 +25,9 @@ class StopLossTask:
                  coinBuyOrSellPrice,
                  minimumProfitPercentage,
                  maximumBuyNegativePercentage,
+                 task_auto_delete,
+                 task_creation_date,
+                 task_auto_delete_time,
                  priceTickSize=0,
                  ifOneSell=False,
                  sellOrBuy="SELL",
@@ -36,7 +39,7 @@ class StopLossTask:
                  BuyStartLock=3.5,
                  coin_amount_to_buy_in_trade_currency=0,
                  use_absolute_stop_loss = False,
-                 absolute_stop_loss_value = 0
+                 absolute_stop_loss_value = 0,
                  ):
         # Tu brakowało coin amount to buy in trade currency - wiec jak odtwarzaliśmy taska, to nie przypisywało tej wartości
         self.id = id
@@ -57,6 +60,10 @@ class StopLossTask:
         self.minimum_profit_percentage = minimumProfitPercentage
         self.maximum_buy_negative_percentage = maximumBuyNegativePercentage
 
+        self.task_auto_delete = task_auto_delete
+        self.task_creation_date = task_creation_date
+        self.task_auto_delete_time = task_auto_delete_time
+
         self.sell_lock_level_step = SellLockLevelStep
         self.sell_trigger_minus = SellTriggerMinus
         self.sell_start_lock = SellStartLock
@@ -69,6 +76,7 @@ class StopLossTask:
 
         self.use_absolute_stop_loss = use_absolute_stop_loss
         self.absolute_stop_loss_value = absolute_stop_loss_value
+
 
         # triggerBuyOrSell: bool
         # coolDownStoper: int

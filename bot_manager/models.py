@@ -4,6 +4,8 @@ from sqlalchemy.orm import relationship
 from pydantic import BaseModel
 from decimal import Decimal
 from typing import List
+from typing import List, Optional
+from datetime import datetime
 
 class StartBotReq(BaseModel):
     id: int
@@ -42,6 +44,10 @@ class TaskPayload(BaseModel):
 
     use_absolute_stop_loss: bool
     absolute_stop_loss_value: float
+
+    task_auto_delete: bool
+    task_creation_date: datetime
+    task_auto_delete_time: float
 
 class TaskList(BaseModel):
     tasks: List[TaskPayload]

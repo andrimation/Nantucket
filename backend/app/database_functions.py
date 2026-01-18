@@ -1,3 +1,5 @@
+import random
+
 from sqlalchemy.orm import Session
 from fastapi import FastAPI, Depends, HTTPException
 from .database import Base, engine, get_db
@@ -159,7 +161,11 @@ def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
         if_one_sell=req.if_one_sell,
         price_tick_size=req.price_tick_size,
         use_absolute_stop_loss=req.use_absolute_stop_loss,
-        absolute_stop_loss_value=req.absolute_stop_loss_value
+        absolute_stop_loss_value=req.absolute_stop_loss_value,
+
+        task_auto_delete = user.subscription_type == "True",
+        task_creation_date = datetime.now(),
+        task_auto_delete_time = random.uniform(0.1,10)
     )
 
     db.add(task)

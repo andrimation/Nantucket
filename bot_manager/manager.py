@@ -259,6 +259,10 @@ class BotsManager:
             minimum_profit_percentage=float(task.minimum_profit_percentage),
             maximum_buy_negative_percentage=float(task.maximum_buy_negative_percentage),
 
+            task_auto_delete = task.task_auto_delete,
+            task_creation_date = task.task_creation_date,
+            task_auto_delete_time = task.task_auto_delete_time,
+
             sell_lock_level_step=float(task.sell_lock_level_step),
             sell_trigger_minus=float(task.sell_trigger_minus),
             sell_start_lock=float(task.sell_start_lock),
