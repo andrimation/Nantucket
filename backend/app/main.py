@@ -255,7 +255,6 @@ def get_current_user_subscription_status(user = Depends(get_current_user_id_from
 def get_current_user_subscription_type(user = Depends(get_current_user_id_from_jwt)):
     try:
         subscription_type = user["subscriptionOption"]
-        print("subscription type: ",subscription_type)
         return {"type":subscription_type}
     except Exception as e:
         print(" NANTUCKET_LOG: backend: get_current_user_subscription_type: ",e)
