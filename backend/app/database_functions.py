@@ -163,7 +163,7 @@ def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
         use_absolute_stop_loss=req.use_absolute_stop_loss,
         absolute_stop_loss_value=req.absolute_stop_loss_value,
 
-        task_auto_delete = user.subscription_type == "True",
+        task_auto_delete = user.subscription_type == "Try",
         task_creation_date = datetime.now(),
         # TEST range - dać więcej czasu !
         task_auto_delete_time = random.uniform(0.05,0.1)
