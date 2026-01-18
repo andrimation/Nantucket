@@ -53,6 +53,7 @@ class NantucketBot:
                         if self.CheckIfRemoveTryLicenseTask(task):
                             self.tasks_to_remove.add(task)
                             continue
+
                         await self.execute_trade_logic(task,prices_snapshot)
                 else:
                     pass

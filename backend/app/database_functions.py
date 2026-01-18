@@ -3,7 +3,7 @@ import random
 from sqlalchemy.orm import Session
 from fastapi import FastAPI, Depends, HTTPException
 from .database import Base, engine, get_db
-from .models import User,UserPrint,RegisterRequest,CreateTaskReq,Task,BinanceApiKeys
+from .models import User,UserPrint,RegisterRequest,CreateTaskReq,Task,BinanceApiKeys,TaskResponse
 from .auth_functions import hash_password,verify_password,create_token,decode_token,oauth2_scheme
 from .APIKeysFunctions import encrypt
 from .APIKeysFunctions import decrypt
@@ -175,7 +175,7 @@ def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
 
     return task
 
-def update_existing_task(inTask: CreateTaskReq,existingTask: Task, db: Session):
+def update_existing_task(inTask: TaskResponse,existingTask: Task, db: Session):
     changed = False
 
     def set_if_not_none(attr, value):

@@ -104,7 +104,7 @@ PRICE_MAP = {
 REVERSE_PRICE_MAP = {v: k for k, v in PRICE_MAP.items()}
 
 SUBSCRIPTION_TYPE_TASKS_MAP = {
-    "Try": 2,
+    "Try": 3,
     "Lite": 5,
     "Medium": 15,
     "Full": 30
