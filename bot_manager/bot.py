@@ -38,41 +38,43 @@ class NantucketBot:
     async def loop(self):
         self._running = True
         while self._running:
+            try:
+                if self.CheckIfBinanceTimeSyncRequired():
+                    await self.sync_binance_time()
 
-            if self.CheckIfBinanceTimeSyncRequired():
-                await self.sync_binance_time()
+                prices_snapshot = self.coinsPrices.copy()    # Tworzymy snapshot cen żeby uniknąć race condition - że coś zapisuje a my iterujemy
+                async with self._tasks_lock:
+                    tasks_snapshot = self.tasks.copy()
 
-            prices_snapshot = self.coinsPrices.copy()    # Tworzymy snapshot cen żeby uniknąć race condition - że coś zapisuje a my iterujemy
-            async with self._tasks_lock:
-                tasks_snapshot = self.tasks.copy()
+                for task in tasks_snapshot:
+                    if not task.stop_task and task.status == "active":
+                        if task.pair in prices_snapshot.keys():
+                            # Remove passed Try license tasks
+                            if self.CheckIfRemoveTryLicenseTask(task):
+                                self.tasks_to_remove.add(task)
+                                continue
 
-            for task in tasks_snapshot:
-                if not task.stop_task and task.status == "active":
-                    if task.pair in prices_snapshot.keys():
-                        # Remove passed Try license tasks
-                        if self.CheckIfRemoveTryLicenseTask(task):
-                            self.tasks_to_remove.add(task)
-                            continue
+                            await self.execute_trade_logic(task,prices_snapshot)
+                    else:
+                        pass
 
-                        await self.execute_trade_logic(task,prices_snapshot)
-                else:
-                    pass
+                queueTask = {"update":[],"remove":[]}
+                if self.tasks_to_remove:
+                    tasksToRemoveSnapshot = self.tasks_to_remove.copy()
+                    self.tasks_to_remove.clear()
+                    queueTask["remove"] = list(tasksToRemoveSnapshot)
 
-            queueTask = {"update":[],"remove":[]}
-            if self.tasks_to_remove:
-                tasksToRemoveSnapshot = self.tasks_to_remove.copy()
-                self.tasks_to_remove.clear()
-                queueTask["remove"] = list(tasksToRemoveSnapshot)
+                if self.tasks_to_update:
+                    tasksToUpdateSnapshot = self.tasks_to_update.copy()
+                    self.tasks_to_update.clear()
+                    queueTask["update"] = list(tasksToUpdateSnapshot)
 
-            if self.tasks_to_update:
-                tasksToUpdateSnapshot = self.tasks_to_update.copy()
-                self.tasks_to_update.clear()
-                queueTask["update"] = list(tasksToUpdateSnapshot)
+                if queueTask["update"] or queueTask["remove"]:
+                    await self.put_queue_task(queueTask)
 
-            if queueTask["update"] or queueTask["remove"]:
-                await self.put_queue_task(queueTask)
-
-            await asyncio.sleep(1)
+                await asyncio.sleep(1)
+            except Exception as e:
+                print("bot_manager: loop: ",e)
 
     def start(self):
         if self._loopTask and not self._loopTask.done():
