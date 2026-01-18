@@ -582,7 +582,7 @@ def update_tasks_in_db_from_bot_manager(inTasks: TaskUpdateRemoveRequest,backgro
         print(" NANTUCKET_LOG: backend: update_tasks_in_db_from_bot_manager: ", e)
 
 def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest,background_tasks: BackgroundTasks,db,user = None):
-    #try:
+    try:
         print(" NANTUCKET_LOG: in tasks: ", inTasks)
         ## REMOVE,CREATE,UPDATE ##
         tasksToRemoveInBot,tasksToCreateInBot,tasksToUpdateInBot =  update_tasks_db_sync(inTasks,user,db)
@@ -596,20 +596,20 @@ def update_tasks_in_db(inTasks: TaskUpdateRemoveRequest,background_tasks: Backgr
 
         background_tasks.add_task(send_manager_tasks_to_remove_and_update,tasksToRemoveInBot,tasksToCreateInBot,tasksToUpdateInBot,tasksToExecuteInBot)
 
-    # except Exception as e:
-    #     print(" NANTUCKET_LOG: backend: update_tasks_in_db: ", e)
+    except Exception as e:
+        print(" NANTUCKET_LOG: backend: update_tasks_in_db: ", e)
 
 def update_tasks_db_sync(inTasks, user, db):
-    #try:
-    removed = remove_tasks_sync(inTasks.remove, db)
-    created = create_tasks_sync(user, db, inTasks.create)
-    updated = update_tasks_sync(db, inTasks.update)
-    db.commit()
-    return removed, created, updated
-    # except Exception as e:
-    #     db.rollback()  # Wszystkie zmiany z pkt 1 zostaną cofnięte
-    #     print(f"Błąd transakcji: {e}")
-    #     raise e
+    try:
+        removed = remove_tasks_sync(inTasks.remove, db)
+        created = create_tasks_sync(user, db, inTasks.create)
+        updated = update_tasks_sync(db, inTasks.update)
+        db.commit()
+        return removed, created, updated
+    except Exception as e:
+        db.rollback()  # Wszystkie zmiany z pkt 1 zostaną cofnięte
+        print(f"Błąd transakcji: {e}")
+        raise e
 
 def remove_tasks_sync(tasksToRemove,db:Session):
     tasksToRemoveInBot = []
