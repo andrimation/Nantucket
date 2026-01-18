@@ -252,7 +252,7 @@ def get_current_user_subscription_status(user = Depends(get_current_user_id_from
         raise HTTPException(500, "Failed to get subscription status")
 
 @app.get("/get_current_user_subscription_type")
-def get_current_user_subscription_status(user = Depends(get_current_user_id_from_jwt)):
+def get_current_user_subscription_type(user = Depends(get_current_user_id_from_jwt)):
     try:
         subscription_type = user["subscriptionOption"]
         return {"type":subscription_type}
