@@ -45,9 +45,9 @@ class TaskPayload(BaseModel):
     use_absolute_stop_loss: bool
     absolute_stop_loss_value: float
 
-    task_auto_delete: bool
-    task_creation_date: datetime
-    task_auto_delete_time: float
+    task_auto_delete: Optional[bool]
+    task_creation_date: Optional[datetime]
+    task_auto_delete_time: Optional[float]
 
 class TaskList(BaseModel):
     tasks: List[TaskPayload]
