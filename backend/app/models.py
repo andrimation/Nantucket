@@ -161,7 +161,7 @@ class CreateTaskReq(BaseModel):
     use_absolute_stop_loss: bool
     absolute_stop_loss_value: float
 
-    task_auto_delete: Optional[bool]
+
 
     class Config:
         from_attributes = True
@@ -169,6 +169,7 @@ class CreateTaskReq(BaseModel):
 class TaskResponse(CreateTaskReq):
     id: int
     owner_id: int
+    task_auto_delete: Optional[bool]
     task_creation_date:Optional[datetime]
     task_auto_delete_time: Optional[float]
 
