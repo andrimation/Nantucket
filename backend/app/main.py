@@ -693,7 +693,7 @@ def delete_tasks(task_ids: list[int], db: Session):
 async def get_user_tasks(db: Session = Depends(get_db), user=Depends(get_current_user)):
     try:
         if user.subscription_status != "active":
-           
+
             if user.subscription_type in ["Lite","Medium","Full"]:
 
                 await delete_user_tasks_in_db(db, user.id)
