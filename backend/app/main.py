@@ -692,21 +692,23 @@ def delete_tasks(task_ids: list[int], db: Session):
 @app.post("/get_test_subscription")
 async def get_user_tasks(db: Session = Depends(get_db), user=Depends(get_current_user)):
     try:
-        if user.subscription_status != "active":
+        if user.subscription_type != "Master":
+            if user.subscription_status != "active":
+                if user.subscription_type in ["Lite","Medium","Full"]:
 
-            if user.subscription_type in ["Lite","Medium","Full"]:
+                    await delete_user_tasks_in_db(db, user.id)
+                    await delete_bot_for_user(user.id)
+                    await start_bot_for_current_user(user)
 
-                await delete_user_tasks_in_db(db, user.id)
-                await delete_bot_for_user(user.id)
-                await start_bot_for_current_user(user)
+                user.subscription_status = "active"
+                user.subscription_type = "Try"
 
-            user.subscription_status = "active"
-            user.subscription_type = "Try"
-
-            db.commit()
-            return {"status":"Try subscription active"}
+                db.commit()
+                return {"status":"Try subscription active"}
+            else:
+                return {"status": "Cant subscribe 'Try'"}
         else:
-            return {"status": "Cant subscribe 'Try'"}
+            return {"status": "Subskrypcja master.. weź puknij sie w czoło"}
     except Exception as e:
         db.rollback()
         print(" NANTUCKET_LOG: backend: get_test_subscription: ",e)
