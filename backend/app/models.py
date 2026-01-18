@@ -179,7 +179,7 @@ class TaskListResponse(BaseModel):
     tasks: list[TaskResponse]
 
 class TaskUpdateRemoveRequest(BaseModel):
-    create: Optional[List[TaskResponse]] = []
+    create: Optional[List[CreateTaskReq]] = []
     update: Optional[List[TaskResponse]] = []
     execute: Optional[List[int]] = []
     remove: Optional[List[int]] = []
