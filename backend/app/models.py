@@ -161,8 +161,6 @@ class CreateTaskReq(BaseModel):
     use_absolute_stop_loss: bool
     absolute_stop_loss_value: float
 
-
-
     class Config:
         from_attributes = True
 

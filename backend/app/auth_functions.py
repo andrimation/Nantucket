@@ -54,8 +54,6 @@ def get_current_user_id_from_jwt(
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid or missing token")
 
-    return int(payload["sub"])
-
 def validate_password_strength(password: str) -> bool:
     if len(password) < 8:
         return False
