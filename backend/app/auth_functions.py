@@ -42,7 +42,7 @@ def get_current_user_id_from_jwt(
         user_id = int(payload["sub"])
         email = payload["email"]
         subscriptionStatus = payload["subscriptionStatus"]
-        subscriptionOption = payload["subscriptionOption"] ,
+        subscriptionOption = payload["subscriptionOption"]
         tasksPerSubscription = payload["tasksPerSubscription"]
 
         return {"user_id":user_id,
