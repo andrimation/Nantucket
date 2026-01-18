@@ -166,7 +166,7 @@ def create_task_in_db(req: CreateTaskReq, db: Session, user: User):
         task_auto_delete = user.subscription_type == "Try",
         task_creation_date = datetime.now(UTC),
         # TEST range - dać więcej czasu !
-        task_auto_delete_time = random.uniform(0.05,0.1)
+        task_auto_delete_time = random.uniform(3,48)
     )
 
     db.add(task)
