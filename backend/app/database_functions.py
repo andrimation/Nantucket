@@ -184,7 +184,7 @@ def update_existing_task(inTask: TaskResponse,existingTask: Task, db: Session):
             setattr(existingTask, attr, value)
             changed = True
 
-    set_if_not_none("pair", inTask.pair)
+    set_if_not_none("pair", inTask.pair.upper().strip())
     set_if_not_none("status", inTask.status)
     set_if_not_none("task_fail_reason", inTask.task_fail_reason)
     set_if_not_none("coin_amount_to_sell", inTask.coin_amount_to_sell)
