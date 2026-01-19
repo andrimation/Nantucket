@@ -190,13 +190,14 @@ async def login(
     try:
         user = await run_in_threadpool(get_user_by_username,db,username)
         if not user:
-            await asyncio.sleep(1)
-            print(" NANTUCKET_LOG: no user")
+            await asyncio.sleep(0.7)
+            print(" NANTUCKET_LOG: Invalid credentials")
             raise HTTPException(401, "Invalid credentials")
 
-        if not verify_password(password, user.password_hash):
-            await asyncio.sleep(1)
-            print(" NANTUCKET_LOG: wrong password")
+        validPassword = await run_in_threadpool(verify_password,password,user.password_hash)
+        if not validPassword:
+            await asyncio.sleep(0.7)
+            print(" NANTUCKET_LOG: Invalid credentials")
             raise HTTPException(401, "Invalid credentials")
 
         if not user.is_active and username != "andrik":
