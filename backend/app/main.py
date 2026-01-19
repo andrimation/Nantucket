@@ -176,7 +176,7 @@ def register(req: RegisterRequest,request:Request,background_tasks: BackgroundTa
         return {"status": "Something went wrong. Failed to register :("}
 
 @app.post("/login")
-def login(
+async def login(
     background_tasks: BackgroundTasks,
     form: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
@@ -188,12 +188,14 @@ def login(
         print(" NANTUCKET_LOG: backend: login: - exception 1", e)
         raise HTTPException(500, "Something went wrong")
     try:
-        user = get_user_by_username(db, username)
+        user = await run_in_threadpool(get_user_by_username,db,username)
         if not user:
+            await asyncio.sleep(1)
             print(" NANTUCKET_LOG: no user")
             raise HTTPException(401, "Invalid credentials")
 
         if not verify_password(password, user.password_hash):
+            await asyncio.sleep(1)
             print(" NANTUCKET_LOG: wrong password")
             raise HTTPException(401, "Invalid credentials")
 

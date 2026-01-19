@@ -124,15 +124,17 @@ except Exception as e:
 - Informacja i Blokada tylko dla USDC/USDT
 - wszystko na angielski
 - zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
+- firewall i security - dodać logowanie kluczem SSH !
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
 
+ZAPAMIĘTAĆ - JAK NIE MOGĘ SIĘ POŁĄCZYĆ Z SERWEREM - TO SPRAWDZIĆ CZY MOJE IP SIĘ NIE ZMIENIŁO !! -
+I NOWE IP PODAĆ DO FIREWALLA
+
 W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
-
-    - firewall i security - dodać logowanie kluczem SSH !
 
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
@@ -148,6 +150,9 @@ W TRAKCIE :
                       internal_net:
                         driver: bridge
                         internal: true
+
+    - dodać zabezpieczenie logowania - 2 factor ? Ograniczenie liczby wpisanych źle haseł do 3-4
+      - obecnie podatne na brute force !
 
     - zrobić żeby woadomości do mnie można było słać tylko z płatnych subskrypcji
 
