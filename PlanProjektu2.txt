@@ -117,6 +117,12 @@ except Exception as e:
 - Dodać zakładkę regulamint/terms
 - zrobić żeby z innych licencji nie można było kliknąć na Try !!
 - dodać info o licencji Try do Regulaminu !
+- jeszcze raz przeliczyć fee
+- Ukryć numery tasków w add/edit task !
+- Ustawić headery na każdej stronie w tym samym miejscu
+- przetestować absolute stop loss
+- Informacja i Blokada tylko dla USDC/USDT
+- wszystko na angielski
 
 #########################
 
@@ -126,11 +132,7 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-
-    - dodać stronę release notes + planowane upgrady ( planowane upgrady tylko dla subskrybujących )
-    - wszystko na angielski
     - zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
-
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
@@ -139,13 +141,9 @@ W TRAKCIE :
 
         - wirtualne biuro
 
-        - przetestować absolute stop loss
-
         - firewall i security !
 
         - nagrać film instruktarzowy.
-
-        - jeszcze raz przeliczyć fee
 
         - zrobić testy takie, że robić screeny co userzy mają zapisane, jakie stany tasków itp - i resetować serwer i sprawdzać czy w
           db wszystko dobrze siedzi
@@ -157,11 +155,21 @@ W TRAKCIE :
 
     - zrobić żeby woadomości do mnie można było słać tylko z płatnych subskrypcji
 
+    - zrobic cos takiego że np jak cena wzrosła mocno, to żeby spróbować podnieść poprzeczkę kupna, np za ileś procent
+      taska, które user ustawił - np mieliśmy buy za 100, to user ustawia że jak wzrośnie o min 10 % i tam się trzyma
+      x czasu to kupujemy np za 50% kwoty i tworzymy nowy task, a ten zostaje ( albo jest usuwany ) user sam deycduje
+
+    - dodać możliwość zwiększenia kwoty zakupu, jaką user ustawi, im mocniej cena spadnie
+
+    - zrobić stronę ze statystykami i możliwością zrobienia statystyk wstecznych
+
     - zrobić rate limit - żeby boty nie mogły napierdzielać do mnie maili
 
     - uzyskać dodatkowe ID pd hetznera !!
 
     - menu polskie i angielskie
+
+    - dodać stronę release notes + planowane upgrady ( planowane upgrady tylko dla subskrybujących )
 
     - logowanie google
 
@@ -199,8 +207,6 @@ W TRAKCIE :
 
     - problem z taskami - czy przechowywać je po ich zakończeniu - usunięciu przez usera
 
-    - Co jeśli sprzedaż tasku się nie powiedzie? Dodać - info że błąd tasku i że trzeba np stworzyć go od początku
-
     - dodać zakładkę z informacją o stanie monet - ile jest w bocie, czy mamy np w użyciu więcej coinów niż mamy
       itp.
 
@@ -235,11 +241,6 @@ W TRAKCIE :
     - dodać opcję włączenia cooldown
 
     - dodać checki żeby trailingi były poprawnie ustawione
-
-    - dodać info czy jakiś task sie wykonał ( np może być ikonka, i dopiero jak wejdziemy w detale tasku to można przeczytać
-    .. w ogóle zrobić tak że zamiast edit, jest "details" - w details jest historia tasku, wszystkie edycje errory itp
-    .. + jest przycisk edit task !
-    - albo zrobić taski rozwijalne - że jak przyjdzie jakieś info z bota, to że można rozwinąć taska i przeczytać.
 
     - OPTYMALIZACJA !! Żeby bot zużywał mniej CPU !
 

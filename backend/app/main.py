@@ -414,9 +414,12 @@ async def delete_user_account(
 @app.post("/sent_message_to_nantucket")
 async def send_message_to_nantucket(req: MessageToNantucket,background_tasks: BackgroundTasks,user = Depends(get_current_user_id_from_jwt)):
     try:
-        sender_email = user["email"]
-        background_tasks.add_task(send_email_to_nantucket,"a-osiecki@o2.pl",sender_email,req.subject,req.message)
-        return {"status": "ok"}
+        if user["subscriptionOption"] in ["Lite","Medium","Full"]:
+            sender_email = user["email"]
+            background_tasks.add_task(send_email_to_nantucket,"a-osiecki@o2.pl",sender_email,req.subject,req.message)
+            return {"status": "ok"}
+        else:
+            return {"status": "Try subscription"}
     except Exception as e:
         print(" NANTUCKET_LOG: backend: send_message_to_nantucket: ", e)
         raise HTTPException(500, "Could not send message.")
@@ -628,6 +631,10 @@ def create_tasks_sync(user: User,db:Session,tasksToCreate):
         if Check_if_add_task_possible(db, user):
             if tasksToCreate:
                 for task_to_create in tasksToCreate:
+                    # BLOKADA TASKÓW BEZ USDC/USDT
+                    if not task_to_create.pair.upper().endswith("USDC") and not task_to_create.pair.upper().endswith("USDT"):
+                        continue
+
                     task = create_task_in_db(task_to_create, db, user)
                     tasksToCreateInBot.append(TaskResponse.model_validate(task).model_dump(mode="json"))
     return tasksToCreateInBot
