@@ -123,7 +123,7 @@ except Exception as e:
 - przetestować absolute stop loss
 - Informacja i Blokada tylko dla USDC/USDT
 - wszystko na angielski
-
+- zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -132,7 +132,8 @@ W TRAKCIE :
 
     - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
 
-    - zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
+    - firewall i security - dodać logowanie kluczem SSH !
+
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
@@ -141,12 +142,7 @@ W TRAKCIE :
 
         - wirtualne biuro
 
-        - firewall i security !
-
         - nagrać film instruktarzowy.
-
-        - zrobić testy takie, że robić screeny co userzy mają zapisane, jakie stany tasków itp - i resetować serwer i sprawdzać czy w
-          db wszystko dobrze siedzi
 
     użyć networks pomiędzy kontenerami
                       internal_net:
@@ -169,6 +165,9 @@ W TRAKCIE :
 
     - menu polskie i angielskie
 
+    - z jakiegoś powodu, jeśli edytuję taska, i zmienię BTCUSDC na btcusdc - to task znika dla usera !
+      ale nie znika z db !!
+
     - dodać stronę release notes + planowane upgrady ( planowane upgrady tylko dla subskrybujących )
 
     - logowanie google
@@ -187,6 +186,8 @@ W TRAKCIE :
 
     - dodać stronę owned coins
     - dodać stronę stats
+
+    - dodać zapisywanie levelu taska do bazy danych - ale tylko przed restartem serwera...  ( JAK TO ZROBIĆ ? )
 
     - dodac cos takiego ze np user moze zablokowac konto na x dni - ze ustawia bota i nie moze sie zalogowac.
       - Jesli bedzie chcial sie zalogowac przed terminem,  placi 10Euro
