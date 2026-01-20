@@ -156,6 +156,7 @@ def sync_register_user_logic(db: Session, req: RegisterRequest, request:Request)
     except Exception as e:
         db.rollback()
         print(" NANTUCKET_LOG: backend: sync_register_user_logic: ", e)
+        raise
 
 
 @app.post("/register")
