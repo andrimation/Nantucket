@@ -48,7 +48,7 @@ class NantucketBot:
                 tasks_snapshot = self.tasks.copy()
 
             for task in tasks_snapshot:
-                if not task.stop_task and task.status == "active":
+                if not task.stop_task and task.status == "active" and not task.stop_task:
                     if task.pair in prices_snapshot.keys():
                         # Remove passed Try license tasks
                         if self.CheckIfRemoveTryLicenseTask(task):
@@ -178,7 +178,7 @@ class NantucketBot:
         task.task_fail_reason = str(e)
         self.tasks_to_update.add(task)
 
-    async def execute_trade_logic(self,stopLossTask,in_prices_snapshot):
+    async def execute_trade_logic(self,stopLossTask:StopLossTask,in_prices_snapshot):
         try:
             prices_snapshot = in_prices_snapshot
             stopLossTask.CountCurrentProfitPercentage(float(prices_snapshot[stopLossTask.pair]))
@@ -210,6 +210,9 @@ class NantucketBot:
 
                                 stopLossTask.ChangeTaskToBuy(sellPrice, real_quote)
                                 self.tasks_to_update.add(stopLossTask)
+                            else:
+                                stopLossTask.status = "executed_and_finished"
+                                self.tasks_to_remove.add(stopLossTask)
                         else:
                             self.fail_task(stopLossTask, "result[0] is false !")
                             return

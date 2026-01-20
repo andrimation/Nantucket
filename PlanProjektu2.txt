@@ -168,6 +168,8 @@ W TRAKCIE :
 
     - zrobić rate limit - żeby boty nie mogły napierdzielać do mnie maili
 
+    - automatyczne wylogowywanie z konta w przeglądarce
+
     - uzyskać dodatkowe ID pd hetznera !!
 
     - wirtualne biuro / prawdziwy adres !
@@ -176,6 +178,9 @@ W TRAKCIE :
 
     - z jakiegoś powodu, jeśli edytuję taska, i zmienię BTCUSDC na btcusdc - to task znika dla usera !
       ale nie znika z db !!
+
+    - zrobić coś takiego, żeby bot łączył się z kontem binance, i pobierał historię transakcji
+      - i umiał samemu do tych transakcji tworzyć taski
 
     - dodać stronę release notes + planowane upgrady ( planowane upgrady tylko dla subskrybujących )
 
