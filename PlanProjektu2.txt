@@ -125,6 +125,10 @@ except Exception as e:
 - wszystko na angielski
 - zrobić żeby nie wyświetlało sie "Nantucket frontend" ale po prostu nantucket i usunąć ikonkę blazora
 - firewall i security - dodać logowanie kluczem SSH !
+- nagrać film instruktarzowy.
+- stripe usunąć mój nr z płatności !
+- dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
+
 #########################
 
 WAŻNE KLUCZA DESZYFRUJĄCEGO .ENV nie trzymać na repo w gicie !! MOŻE być na dockerze, ale nie w gicie !
@@ -134,12 +138,21 @@ I NOWE IP PODAĆ DO FIREWALLA
 
 W TRAKCIE :
 
-    - dodać tanią krótką subskrypcję i sprawdzić jak się odnawia, co się dzieje jak się nie odnowi itp.
+    Teraz Plan:
+    - Zawsze, przy każdym projekcie dochodziłem do etapu, kiedy było już bardzo dużo gotowe,
+      i już prawie, i zaczynałem się spieszyć. I wtedy wszystko się kiełbasiło. Chodziłem niewyspany, nie robiłem
+      planów itp. I znów jest ten moment. Muszę przestać.
 
-    - nagrać film instruktarzowy.
+    - Zrobić Getting Started / ( Create First Task )
 
-    - stripe usunąć mój nr z płatności !
+    - Zrobić test statystyczny ustawień - na danych historycznych.
 
+        - Napisać plan co mogę spróbować zrobić aby zdobyć użytkowników.
+
+    - sobota - Napisać posta na Linkedin(albo opis strony) - że dlaczego taki bot. Że rynek BTC bliski jest szumowi
+    itp itd i że hm, najsprytniejszym algorytmem jest trailing
+
+    - Ulepszać bota, ale pod siebie, po prostu cały czas puszczać coś do socialów czy gdzieś o bocie.
 
     **** Zrobić kolejkę zadań - minimalną dla wypuszczenia bota ****
     Kolejka:
@@ -158,13 +171,28 @@ W TRAKCIE :
 
     - zrobić żeby woadomości do mnie można było słać tylko z płatnych subskrypcji
 
+    - agorytm AI do dodatkowego sprawdzenia czy sprzedać czy kupić, czy sprzedać czy kupić.
+      - zrobić coś takiego że jak mamy niski % na plus albo przy buy, to AI itp ma większe znaczenie - bo jest większa
+        szansa że warto jednak zatrzymać. W miarę jak procent wzrasta, to waga decyzji AI maleje.
+
+    - obliczenie czy historycznie jest jakiś średni czas, albo wzór po którym można stwierdzić,
+      że cena pozostanie na danym pułapie przez dłuższy czas.
+
+    - Można też próbować obliczyć "bezpieczną statystyczną ilość wachnięć % zanim nastąpi zmiana trendu
+      - np że zwykle jest np 3-4 wachnięcia po 1-2% zanim coś się większego ruszy."
+
     - zrobic cos takiego że np jak cena wzrosła mocno, to żeby spróbować podnieść poprzeczkę kupna, np za ileś procent
       taska, które user ustawił - np mieliśmy buy za 100, to user ustawia że jak wzrośnie o min 10 % i tam się trzyma
       x czasu to kupujemy np za 50% kwoty i tworzymy nowy task, a ten zostaje ( albo jest usuwany ) user sam deycduje
 
+    - koniecznie dodać zlecenia limit na binance !! ( ale zrobić je dodatkowo płatne? )
+
     - dodać możliwość zwiększenia kwoty zakupu, jaką user ustawi, im mocniej cena spadnie
 
     - zrobić stronę ze statystykami i możliwością zrobienia statystyk wstecznych
+
+    - UWAGA - jeśli ktoś ma subskrypcję np Lite i kupi Medium to ma wykupione dwie ! i za miesiąc zciągnie mu kasę
+      za dwie !! Naprawić to !!
 
     - zrobić rate limit - żeby boty nie mogły napierdzielać do mnie maili
 

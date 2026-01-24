@@ -73,7 +73,7 @@ class NantucketBot:
             if queueTask["update"] or queueTask["remove"]:
                 await self.put_queue_task(queueTask)
 
-            await asyncio.sleep(1)
+            await asyncio.sleep(0.2)
 
 
     def start(self):
