@@ -48,7 +48,7 @@ class GlobalMiniTickerFeeder:
                     async for message in ws:
                         data = json.loads(message)
                         for entry in data:
-                            symbol = entry["s"].lower()
+                            symbol = entry["s"].upper()
                             k = entry["k"]
 
                             # interesuje nas tylko zamknięta świeca
