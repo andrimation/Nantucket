@@ -81,7 +81,7 @@ class GlobalMiniTickerFeeder:
     async def run(self):
         await asyncio.gather(
             self.run_tickers(),
-            self.run_klines_15m()
+            self.run_klines_1m()
         )
 
 
