@@ -2,7 +2,7 @@ import aiohttp
 from collections import deque
 from typing import Dict
 
-from ..price_listener_15m import Candle15m
+from price_listener_15m import Candle15m
 
 BINANCE_REST = "https://api.binance.com"
 INTERVAL = "15m"

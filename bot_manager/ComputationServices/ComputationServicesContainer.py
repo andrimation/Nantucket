@@ -1,8 +1,8 @@
-from bot_manager.ComputationServices.TrendDetector import TrendDetector,MarketTrend,TrendHoldFilter
-from bot_manager.ComputationServices.BuySellPossibleCheck import BuyOrSellCheck
-from bot_manager.ComputationServices.CompressionDetector import CompressionDetector
-from bot_manager.ComputationServices.ATRCalculator import ATRCalculator
-from bot_manager.price_listener_15m import Candle15m
+from ComputationServices.TrendDetector import TrendDetector,MarketTrend,TrendHoldFilter
+from ComputationServices.BuySellPossibleCheck import BuyOrSellCheck
+from ComputationServices.CompressionDetector import CompressionDetector
+from ComputationServices.ATRCalculator import ATRCalculator
+from price_listener_15m import Candle15m
 from dataclasses import dataclass
 
 
