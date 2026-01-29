@@ -36,7 +36,7 @@ class GlobalMiniTickerFeeder:
                 await asyncio.sleep(2)
 
     async def run_klines_15m(self):
-        url = "wss://stream.binance.com:9443/ws/!kline_1m@arr"
+        url = "wss://stream.binance.com:9443/ws/btcusdc@kline_1m"
 
         while True:
             try:
