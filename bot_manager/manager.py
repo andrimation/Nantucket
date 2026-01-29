@@ -299,6 +299,7 @@ class BotsManager:
         btc_computation_service = self.computation_services_per_pair["BTCUSDC"]
         for candle in self.candles_queues["BTCUSDC"]:
             btc_computation_service.add_candle(candle)
+            print("feed !")
         self.computation_services_initialized = True
 
     def create_and_fill_BTCUSDC_queue(self):

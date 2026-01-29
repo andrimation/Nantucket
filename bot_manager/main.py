@@ -4,6 +4,7 @@ from manager import BotsManager
 import asyncio
 from models import TaskPayload,TaskList,StartBotReq,UpdateReq,TaskResponseLight,UserIdRequest
 from price_listener import PriceSubscriber
+from price_listener_15m import Candle15mSubscriber
 import os
 
 print("NANTUCKET_LOG: >>> LOADED bot_manager/main.py")
@@ -11,6 +12,7 @@ print("NANTUCKET_LOG: >>> LOADED bot_manager/main.py")
 app = FastAPI(title="Bot Manager API")
 manager = BotsManager()   # ✔️ tworzymy managera globalnie (tylko raz!)
 price_listener_task: asyncio.Task | None = None
+kline_15m_listener_task: asyncio.Task | None = None
 INTERNAL_KEY = os.getenv("INTERNAL_KEY")
 
 # INTERNAL_KEY check function
@@ -23,10 +25,13 @@ def verify_internal_call(x_internal_key: str = Header(None)):
 @app.on_event("startup")
 async def startup_event():
     global price_listener_task
+    global kline_15m_listener_task
 
     print("NANTUCKET_LOG: Bot Manager starting up...")
     sub = PriceSubscriber(manager)
+    sub15m = Candle15mSubscriber(manager)
     price_listener_task = asyncio.create_task(sub.run())
+    kline_15m_listener_task = asyncio.create_task(sub15m.run())
     print("NANTUCKET_LOG: Prices subscription")
     asyncio.create_task(start_all_workers_async())
     print("NANTUCKET_LOG: Start all workers")
