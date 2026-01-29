@@ -301,7 +301,7 @@ class BotsManager:
         print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}")
 
     def create_and_fill_BTCUSDC_queue(self):
-        btcusdc_candles15m = self.get_BTCUSDC_candles()
+        btcusdc_candles15m = reversed(self.get_BTCUSDC_candles())
         self.candles_queues["BTCUSDC"] = deque(maxlen=500)
         self.candles_queues["BTCUSDC"] = deque(btcusdc_candles15m, maxlen=500)
 
