@@ -12,10 +12,7 @@ import os
 from price_listener_15m import Candle15m
 from collections import deque
 from typing import Dict
-from ComputationServices.TrendDetector import TrendDetector,MarketTrend,TrendHoldFilter
-from ComputationServices.BuySellPossibleCheck import BuyOrSellCheck
-from ComputationServices.CompressionDetector import CompressionDetector
-from ComputationServices.ATRCalculator import ATRCalculator
+
 from ComputationServices.ComputationServicesContainer import ComputationServicesContainer
 from datetime import datetime,timezone
 
