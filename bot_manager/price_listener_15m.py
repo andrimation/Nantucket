@@ -37,8 +37,8 @@ class Candle15mSubscriber:
             )
 
             pubsub = redis.pubsub()
-            await pubsub.subscribe("candles:15m")
-            print("✅ Subscribed to candles:15m")
+            await pubsub.subscribe("candles:1m")
+            print("✅ Subscribed to candles:1m")
 
             async for msg in pubsub.listen():
                 if msg["type"] != "message":
@@ -47,11 +47,11 @@ class Candle15mSubscriber:
                 try:
                     data = json.loads(msg["data"])
                     symbol = data["symbol"].upper()
+                    candle = Candle15m.from_dict(data)
 
-                    # LIMIT TO BTCUSDC
-                    if symbol == "BTCUSDC":
-                        candle = Candle15m.from_dict(data)
                     # ⬇️ TU WRĘCZ MUSI BYĆ szybkie i synchroniczne
+                    print("data candle 15 listener",data)
+                    if symbol == "BTCUSDC":
                         self.manager.on_candle_15m(symbol, candle)
 
                 except (KeyError, ValueError, json.JSONDecodeError) as e:
