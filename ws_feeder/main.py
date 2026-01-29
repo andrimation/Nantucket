@@ -46,6 +46,7 @@ class GlobalMiniTickerFeeder:
                     ping_timeout=20
                 ) as ws:
                     async for message in ws:
+                        print(message)
                         data = json.loads(message)
                         for entry in data:
                             symbol = entry["s"].upper()
