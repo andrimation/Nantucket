@@ -37,8 +37,8 @@ class Candle15mSubscriber:
             )
 
             pubsub = redis.pubsub()
-            await pubsub.subscribe("candles:1m")
-            print("✅ Subscribed to candles:1m")
+            await pubsub.subscribe("candles:15m")
+            print("✅ Subscribed to candles:15m")
 
             async for msg in pubsub.listen():
                 if msg["type"] != "message":

@@ -21,7 +21,7 @@ class GlobalMiniTickerFeeder:
                     async for message in ws:
                         data = json.loads(message)
                         for entry in data:
-                            symbol = entry["s"].lower()
+                            symbol = entry["s"].upper()
                             price = float(entry["c"])
 
                             await self.redis.publish(
@@ -35,8 +35,8 @@ class GlobalMiniTickerFeeder:
                 print("Ticker WS error, reconnecting:", e)
                 await asyncio.sleep(2)
 
-    async def run_klines_1m(self):
-        url = "wss://stream.binance.com:9443/ws/btcusdc@kline_1m"
+    async def run_klines_15m(self):
+        url = "wss://stream.binance.com:9443/ws/btcusdc@kline_15m"
 
         while True:
             try:
@@ -57,7 +57,7 @@ class GlobalMiniTickerFeeder:
 
                         candle = {
                             "symbol": symbol,
-                            "interval": "1m",
+                            "interval": "15m",
                             "open_time": k["t"],
                             "close_time": k["T"],
                             "open": float(k["o"]),
@@ -68,11 +68,11 @@ class GlobalMiniTickerFeeder:
                         }
 
                         await self.redis.publish(
-                            "candles:1m",
+                            "candles:15m",
                             json.dumps(candle)
                         )
 
-                        print("✅ CLOSED 1m CANDLE:", candle)
+                        print("✅ CLOSED 15m CANDLE:", candle)
 
             except Exception as e:
                 print("Kline WS error, reconnecting:", e)
@@ -81,7 +81,7 @@ class GlobalMiniTickerFeeder:
     async def run(self):
         await asyncio.gather(
             self.run_tickers(),
-            self.run_klines_1m()
+            self.run_klines_15m()
         )
 
 
