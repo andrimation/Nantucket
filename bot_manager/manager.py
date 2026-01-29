@@ -28,12 +28,13 @@ class BotsManager:
         self.binanceApiClient = Client()
         self.global_exchange_info_cache = self.binanceApiClient.get_exchange_info()
         self.global_symbol_cache = self.fill_symbol_cache()
-        self.create_and_fill_BTCUSDC_queue()
 
         self.manager_event_queue = asyncio.Queue()
         self.manager_event_loop_task = None
 
+        # 15m Candles 
         self.candles_queues = {}
+        self.create_and_fill_BTCUSDC_queue()
         self.computation_services_per_pair = {
             "BTCUSDC":ComputationServicesContainer()
         }
