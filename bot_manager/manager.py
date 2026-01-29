@@ -9,7 +9,15 @@ from StopLossTask import StopLossTask
 from http_client import http_get,http_post
 import httpx
 import os
-
+from price_listener_15m import Candle15m
+from collections import deque
+from typing import Dict
+from ComputationServices.TrendDetector import TrendDetector,MarketTrend,TrendHoldFilter
+from ComputationServices.BuySellPossibleCheck import BuyOrSellCheck
+from ComputationServices.CompressionDetector import CompressionDetector
+from ComputationServices.ATRCalculator import ATRCalculator
+from ComputationServices.ComputationServicesContainer import ComputationServicesContainer
+from datetime import datetime,timezone
 
 INTERNAL_KEY = os.getenv("INTERNAL_KEY")
 
@@ -20,9 +28,21 @@ class BotsManager:
         self.binanceApiClient = Client()
         self.global_exchange_info_cache = self.binanceApiClient.get_exchange_info()
         self.global_symbol_cache = self.fill_symbol_cache()
+        self.create_and_fill_BTCUSDC_queue()
 
         self.manager_event_queue = asyncio.Queue()
         self.manager_event_loop_task = None
+
+        self.candles_queues = {}
+        self.computation_services_per_pair = {
+            "BTCUSDC":ComputationServicesContainer()
+        }
+
+        self.feed_computation_services()
+        self.computation_services_initialized = False
+
+        print(self.candles_queues)
+        print(self.computation_services_per_pair)
 
         # Tu nie wywołujemy nigdy żadnych funkcji z Http-requestami !! inne kontenery moga jeszcze nie być gotowe !!
         # self.run_all_tasks_from_database()
@@ -275,6 +295,49 @@ class BotsManager:
             absolute_stop_loss_value=float(task.absolute_stop_loss_value)
         )
 
+#### COMPUTATION SERVICES ####
+
+    def feed_computation_services(self):
+        btc_computation_service = self.computation_services_per_pair["BTCUSDC"]
+        for candle in self.candles_queues["BTCUSDC"]:
+            btc_computation_service.add_candle(candle)
+        self.computation_services_initialized = True
+
+    def create_and_fill_BTCUSDC_queue(self):
+        btcusdc_candles15m = self.get_BTCUSDC_candles()
+        self.candles_queues["BTCUSDC"] = deque(maxlen=500)
+        self.candles_queues["BTCUSDC"] = deque(btcusdc_candles15m, maxlen=500)
+
+    def get_BTCUSDC_candles(self):
+        klines = self.download_klines()
+        candles_15m = self.map_klines_to_candles_15m(klines)
+        candles_15m = candles_15m[:-1] # Usunięcie ostaniej, niedomkniętej świecy
+        return candles_15m
+
+    def download_klines(self):
+        klines = self.binanceApiClient.get_klines(
+            symbol="BTCUSDC",
+            interval=Client.KLINE_INTERVAL_15MINUTE,
+            limit=500
+        )
+
+        return klines
+
+    def map_klines_to_candles_15m(self,klines) -> list[Candle15m]:
+        candles = []
+        for k in klines:
+            candles.append(
+                Candle15m(
+                    open_time=datetime.fromtimestamp(k[0] / 1000, tz=timezone.utc),
+                    open=float(k[1]),
+                    high=float(k[2]),
+                    low=float(k[3]),
+                    close=float(k[4]),
+                    volume=float(k[5]),
+                )
+            )
+
+        return candles
 
 #### REDIS LISTEN #####
 
@@ -284,3 +347,24 @@ class BotsManager:
                 nantucketBot.on_price(symbol, price)
         except Exception as e:
             print("NANTUCKET_LOG: bot_manager: on_price",e)
+
+    def on_candle_15m(
+            self,
+            symbol: str,
+            candle: Candle15m
+    ):
+        """
+        Dodaje nową świecę 15m do kolejki.
+        Najstarsza wypadnie automatycznie (deque maxlen).
+        """
+        if self.computation_services_initialized:
+            queue = self.candles_queues.get(symbol)
+
+            if queue is None:
+                queue = deque(maxlen=500)
+                self.candles_queues[symbol] = queue
+            print("candle add ",candle)
+            queue.append(candle)
+            print("queue add candle: ",queue)
+
+

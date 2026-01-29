@@ -1,17 +1,6 @@
-from binance.client import Client
-from binance.enums import *
-from binance import ThreadedWebsocketManager
-import time
-import StopLossLevels
 from decimal import Decimal, InvalidOperation
-import json
-import uuid
-import datetime
-import requests
 from decimal import Decimal, ROUND_DOWN
-# from Stoper import Stoper
-from StopLossLevels import generate_stop_loss_levels
-import tkinter as tk
+
 
 class StopLossTask:
 
@@ -78,12 +67,6 @@ class StopLossTask:
         self.absolute_stop_loss_value = absolute_stop_loss_value
 
 
-        # triggerBuyOrSell: bool
-        # coolDownStoper: int
-
-        # DODAĆ TWORZENIE TRAILINGÓW W JAKIMŚ ODPOWIEDNIM MIEJSCU!!!!!
-        # self.trailingLevelsSell = generate_stop_loss_levels(SellLockLevelStep,SellTriggerMinus,SellStartLock)
-        # self.trailingLevelsBuy = generate_stop_loss_levels(BuyLockLevelStep,BuyTriggerMinus,BuyStartLock,lessThanZero=True)
 
     def CountCurrentProfitPercentage(self, currentPrice):
         try:

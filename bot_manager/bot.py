@@ -8,6 +8,7 @@ from models import TaskPayload
 from decimal import Decimal, ROUND_DOWN
 from datetime import datetime,timedelta,UTC
 
+
 import random
 import time
 from OrederRateWindowCounterInst import ORDER_RATE_COUNTER
@@ -35,6 +36,7 @@ class NantucketBot:
 
         self.BINANCE_FEE_RATE_DECIMAL = Decimal("0.001")
         self.BINANCE_FEE_RATE_FLOAT = 0.001
+
 
     # TO_DO dodać tu try except - żeby nie wyjebywało
     async def loop(self):
