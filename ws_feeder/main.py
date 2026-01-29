@@ -35,43 +35,45 @@ class GlobalMiniTickerFeeder:
                 print("Ticker WS error, reconnecting:", e)
                 await asyncio.sleep(2)
 
-    async def run_klines_15m(self):
+    async def run_klines_1m(self):
         url = "wss://stream.binance.com:9443/ws/btcusdc@kline_1m"
 
         while True:
             try:
                 async with websockets.connect(
-                    url,
-                    ping_interval=20,
-                    ping_timeout=20
+                        url,
+                        ping_interval=20,
+                        ping_timeout=20
                 ) as ws:
                     async for message in ws:
-                        print(message)
                         data = json.loads(message)
-                        for entry in data:
-                            symbol = entry["s"].upper()
-                            k = entry["k"]
 
-                            # interesuje nas tylko zamknięta świeca
-                            if not k["x"]:
-                                continue
+                        symbol = data["s"].upper()
+                        k = data["k"]
 
-                            candle = {
-                                "symbol": symbol,
-                                "interval": "1m",
-                                "open_time": k["t"],
-                                "close_time": k["T"],
-                                "open": float(k["o"]),
-                                "high": float(k["h"]),
-                                "low": float(k["l"]),
-                                "close": float(k["c"]),
-                                "volume": float(k["v"])
-                            }
+                        # interesuje nas tylko zamknięta świeca
+                        if not k["x"]:
+                            continue
 
-                            await self.redis.publish(
-                                "candles:1m",
-                                json.dumps(candle)
-                            )
+                        candle = {
+                            "symbol": symbol,
+                            "interval": "1m",
+                            "open_time": k["t"],
+                            "close_time": k["T"],
+                            "open": float(k["o"]),
+                            "high": float(k["h"]),
+                            "low": float(k["l"]),
+                            "close": float(k["c"]),
+                            "volume": float(k["v"]),
+                        }
+
+                        await self.redis.publish(
+                            "candles:1m",
+                            json.dumps(candle)
+                        )
+
+                        print("✅ CLOSED 1m CANDLE:", candle)
+
             except Exception as e:
                 print("Kline WS error, reconnecting:", e)
                 await asyncio.sleep(2)
