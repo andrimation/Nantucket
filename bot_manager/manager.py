@@ -31,13 +31,12 @@ class BotsManager:
 
         # 15m Candles
         self.candles_queues = {}
-        self.create_and_fill_BTCUSDC_queue()
-        self.computation_services_per_pair = {
-            "BTCUSDC":ComputationServicesContainer()
-        }
-
-        self.feed_computation_services()
         self.computation_services_initialized = False
+        self.computation_services_per_pair = {
+            "BTCUSDC": ComputationServicesContainer()
+        }
+        self.create_and_fill_BTCUSDC_queue()
+        self.feed_computation_services()
 
         # Tu nie wywołujemy nigdy żadnych funkcji z Http-requestami !! inne kontenery moga jeszcze nie być gotowe !!
         # self.run_all_tasks_from_database()
@@ -297,6 +296,7 @@ class BotsManager:
         for candle in self.candles_queues["BTCUSDC"]:
             btc_computation_service.add_candle(candle)
         self.computation_services_initialized = True
+
 
     def create_and_fill_BTCUSDC_queue(self):
         btcusdc_candles15m = self.get_BTCUSDC_candles()
