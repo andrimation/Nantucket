@@ -327,6 +327,7 @@ class BotsManager:
             candles.append(
                 Candle15m(
                     open_time=datetime.fromtimestamp(k[0] / 1000, tz=timezone.utc),
+                    close_time=datetime.fromtimestamp(k[6] / 1000, tz=timezone.utc),
                     open=float(k[1]),
                     high=float(k[2]),
                     low=float(k[3]),
