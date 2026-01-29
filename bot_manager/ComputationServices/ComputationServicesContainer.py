@@ -1,7 +1,7 @@
-from TrendDetector import TrendDetector,MarketTrend,TrendHoldFilter
-from BuySellPossibleCheck import BuyOrSellCheck
-from CompressionDetector import CompressionDetector
-from ATRCalculator import ATRCalculator
+from .TrendDetector import TrendDetector,MarketTrend,TrendHoldFilter
+from .BuySellPossibleCheck import BuyOrSellCheck
+from .CompressionDetector import CompressionDetector
+from .ATRCalculator import ATRCalculator
 from ..price_listener_15m import Candle15m
 from dataclasses import dataclass
 
