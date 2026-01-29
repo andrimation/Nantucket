@@ -296,7 +296,9 @@ class BotsManager:
         for candle in self.candles_queues["BTCUSDC"]:
             btc_computation_service.add_candle(candle)
         self.computation_services_initialized = True
-
+        #Debug Test - czy w ogóle coś oblicza miiii
+        result = self.computation_services_per_pair["BTCUSDC"].get_services_results()
+        print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}")
 
     def create_and_fill_BTCUSDC_queue(self):
         btcusdc_candles15m = self.get_BTCUSDC_candles()
