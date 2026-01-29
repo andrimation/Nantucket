@@ -39,9 +39,6 @@ class BotsManager:
         self.feed_computation_services()
         self.computation_services_initialized = False
 
-        print(self.candles_queues)
-        print(self.computation_services_per_pair)
-
         # Tu nie wywołujemy nigdy żadnych funkcji z Http-requestami !! inne kontenery moga jeszcze nie być gotowe !!
         # self.run_all_tasks_from_database()
 
@@ -365,8 +362,10 @@ class BotsManager:
             if queue is None:
                 queue = deque(maxlen=500)
                 self.candles_queues[symbol] = queue
-            print("candle add ",candle)
             queue.append(candle)
-            print("queue add candle: ",queue)
+            self.computation_services_per_pair[symbol.upper()].add_candle(candle)
+
+            result = self.computation_services_per_pair[symbol.upper()].get_services_results()
+            print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}" )
 
 
