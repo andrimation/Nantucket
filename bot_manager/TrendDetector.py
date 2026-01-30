@@ -19,7 +19,6 @@ class TrendDetector:
         vote_window: int = 45,
         vote_majority: int = 15,
     ):
-        print("[INIT] create new trend detector")
         self.window = window
         self.slope_threshold = slope_threshold
         self.pullback_threshold = pullback_threshold
@@ -38,50 +37,33 @@ class TrendDetector:
         self.trend_votes = deque(maxlen=vote_window)
         self.vote_majority = vote_majority
 
+        # 🔥 NOWE: siła trendu
         self.last_trend_strength: float = 0.0
 
     def __call__(self, price: float) -> MarketTrend:
-        print("\n[CALL] price =", price)
-        print("[STATE BEFORE] len(prices) =", len(self.prices),
-              "current_trend =", self.current_trend,
-              "trend_age =", self.trend_age,
-              "last_high =", self.last_high,
-              "last_low =", self.last_low,
-              "trend_votes =", list(self.trend_votes))
-
         self.prices.append(price)
-        print("[STEP 1] appended price, len(prices) =", len(self.prices))
-
         if len(self.prices) < self.window:
             self.last_trend_strength = 0.0
-            print("[RETURN A] len(prices) < window → RANGE, strength=0.0")
             return MarketTrend.RANGE
 
         prices_np = np.array(self.prices)
 
-        # 1️⃣ SLOPE
+        # 1️⃣ Nachylenie (regresja liniowa)
         x = np.arange(len(prices_np))
         slope, _ = np.polyfit(x, prices_np, 1)
         slope_norm = slope / prices_np.mean()
 
+        # 🔥 SIŁA TRENDU (ciągła wartość)
         self.last_trend_strength = abs(slope_norm) / self.slope_threshold
 
-        print("[STEP 2] slope =", slope,
-              "slope_norm =", slope_norm,
-              "trend_strength =", self.last_trend_strength)
-
-        # 2️⃣ HH / HL / LH / LL
+        # 2️⃣ Struktura HH / HL / LH / LL
         current_high = prices_np.max()
         current_low = prices_np.min()
-
-        print("[STEP 3] current_high =", current_high,
-              "current_low =", current_low)
 
         if self.last_high is None:
             self.last_high = current_high
             self.last_low = current_low
             self.last_trend_strength = 0.0
-            print("[RETURN B] last_high is None → init highs, RANGE, strength=0.0")
             return MarketTrend.RANGE
 
         hh = current_high > self.last_high
@@ -89,52 +71,40 @@ class TrendDetector:
         lh = current_high < self.last_high
         ll = current_low < self.last_low
 
-        print("[STEP 4] hh =", hh, "hl =", hl, "lh =", lh, "ll =", ll)
-
         self.last_high = current_high
         self.last_low = current_low
 
         # 3️⃣ Pullback
         pullback = (current_high - price) / current_high
-        print("[STEP 5] pullback =", pullback,
-              "pullback_threshold =", self.pullback_threshold)
 
         # =====================================================
-        # 🔒 UTRZYMANIE TRENDU
+        # 🔒 UTRZYMANIE AKTUALNEGO TRENDU
         # =====================================================
 
         if self.current_trend == MarketTrend.UPTREND:
             self.trend_age += 1
-            print("[STEP 6A] IN UPTREND, trend_age =", self.trend_age)
 
             if self.trend_age < self.min_trend_bars:
-                print("[RETURN C] hold UPTREND (min_trend_bars)")
                 return self._vote(MarketTrend.UPTREND)
 
             if slope_norm < self.exit_slope or pullback > self.exit_pullback:
-                print("[STEP 6B] EXIT UPTREND → reset")
                 self._reset_trend()
             else:
-                print("[RETURN D] keep UPTREND")
                 return self._vote(MarketTrend.UPTREND)
 
         if self.current_trend == MarketTrend.DOWNTREND:
             self.trend_age += 1
-            print("[STEP 7A] IN DOWNTREND, trend_age =", self.trend_age)
 
             if self.trend_age < self.min_trend_bars:
-                print("[RETURN E] hold DOWNTREND (min_trend_bars)")
                 return self._vote(MarketTrend.DOWNTREND)
 
             if slope_norm > -self.exit_slope or pullback > self.exit_pullback:
-                print("[STEP 7B] EXIT DOWNTREND → reset")
                 self._reset_trend()
             else:
-                print("[RETURN F] keep DOWNTREND")
                 return self._vote(MarketTrend.DOWNTREND)
 
         # =====================================================
-        # 🚀 NOWY TREND
+        # 🚀 WYKRYCIE NOWEGO TRENDU
         # =====================================================
 
         if (
@@ -143,9 +113,7 @@ class TrendDetector:
             and hl
             and pullback < self.pullback_threshold
         ):
-            print("[STEP 8] NEW UPTREND detected")
             self._set_trend(MarketTrend.UPTREND)
-            print("[RETURN G] vote UPTREND")
             return self._vote(MarketTrend.UPTREND)
 
         if (
@@ -153,52 +121,51 @@ class TrendDetector:
             and lh
             and ll
         ):
-            print("[STEP 9] NEW DOWNTREND detected")
             self._set_trend(MarketTrend.DOWNTREND)
-            print("[RETURN H] vote DOWNTREND")
             return self._vote(MarketTrend.DOWNTREND)
 
-        print("[STEP 10] NO TREND CONDITIONS MET → reset")
         self._reset_trend()
-        print("[RETURN I] RANGE after reset, strength =", self.last_trend_strength)
         return self._vote(MarketTrend.RANGE)
 
     # =====================================================
-    # 🔧 HELPERS
+    # 🔧 METODY POMOCNICZE
     # =====================================================
 
     def _set_trend(self, trend: MarketTrend):
-        print("[SET TREND]", trend)
         if self.current_trend != trend:
             self.current_trend = trend
             self.trend_age = 0
 
     def _reset_trend(self):
-        print("[RESET TREND] reset to RANGE, strength=0.0")
         self.current_trend = MarketTrend.RANGE
         self.trend_age = 0
         self.last_trend_strength = 0.0
 
     def _vote(self, trend: MarketTrend) -> MarketTrend:
         self.trend_votes.append(trend)
-        print("[VOTE] appended", trend,
-              "votes =", list(self.trend_votes))
 
         if self.trend_votes.count(MarketTrend.UPTREND) >= self.vote_majority:
-            print("[VOTE RESULT] UPTREND")
             return MarketTrend.UPTREND
 
         if self.trend_votes.count(MarketTrend.DOWNTREND) >= self.vote_majority:
-            print("[VOTE RESULT] DOWNTREND")
             return MarketTrend.DOWNTREND
 
-        print("[VOTE RESULT] RANGE")
         return MarketTrend.RANGE
 
-    def get_trend_strength(self) -> float:
-        print("[GET STRENGTH]", self.last_trend_strength)
-        return self.last_trend_strength
+    # =====================================================
+    # 🔓 PUBLICZNY ACCESSOR
+    # =====================================================
 
+    def get_trend_strength(self) -> float:
+        """
+        Zwraca siłę ostatnio wykrywanego trendu.
+
+        0.0   -> brak trendu
+        ~1.0  -> ledwo trend
+        2–3   -> zdrowy trend
+        >3.0  -> silny impuls
+        """
+        return self.last_trend_strength
 
 class TrendHoldFilter:
     """
