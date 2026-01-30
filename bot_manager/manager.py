@@ -28,7 +28,7 @@ class BotsManager:
         self.manager_event_loop_task = None
 
         # 15m Candles
-        self.candles_queues = {}
+        self.btc_candles_15m_queue = deque(maxlen=500)
         self.computation_services_initialized = False
         self.computation_services =  ComputationServicesContainer()
         print("utworzono computation services container, trend detector id: ",id(self.computation_services.trendDetector))
@@ -288,13 +288,14 @@ class BotsManager:
 #### COMPUTATION SERVICES ####
 
     async def create_and_fill_BTCUSDC_queue(self):
-        self.candles_queues["BTCUSDC"] = await bootstrap_btcusdc_15m_candles()
+        self.btc_candles_15m_queue = await bootstrap_btcusdc_15m_candles()
         self.feed_computation_services()
 
     def feed_computation_services(self):
-        for candle in self.candles_queues["BTCUSDC"]:
+        for candle in self.btc_candles_15m_queue:
             print(candle)
             self.computation_services.add_candle(candle)
+
         self.computation_services_initialized = True
         #Debug Test - czy w ogóle coś oblicza miiii
         result = self.computation_services.get_services_results()
@@ -355,11 +356,11 @@ class BotsManager:
         Najstarsza wypadnie automatycznie (deque maxlen).
         """
         if self.computation_services_initialized:
-            queue = self.candles_queues.get(symbol)
+            queue = self.btc_candles_15m_queue.get(symbol)
 
             if queue is None:
                 queue = deque(maxlen=500)
-                self.candles_queues[symbol] = queue
+                self.btc_candles_15m_queue = queue
             queue.append(candle)
             self.computation_services.add_candle(candle)
 
