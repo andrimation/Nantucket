@@ -33,6 +33,7 @@ async def startup_event():
     price_listener_task = asyncio.create_task(sub.run())
     kline_15m_listener_task = asyncio.create_task(sub15m.run())
     print("NANTUCKET_LOG: Prices subscription")
+    asyncio.create_task(manager.create_and_fill_BTCUSDC_queue())
     asyncio.create_task(start_all_workers_async())
     print("NANTUCKET_LOG: Start all workers")
     # można też uruchamiać background task:

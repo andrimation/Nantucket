@@ -36,8 +36,6 @@ class BotsManager:
         self.computation_services =  ComputationServicesContainer()
         print("utworzono computation services container, trend detector id: ",id(self.computation_services.trendDetector))
 
-        self.create_and_fill_BTCUSDC_queue()
-        self.feed_computation_services()
 
         # Tu nie wywołujemy nigdy żadnych funkcji z Http-requestami !! inne kontenery moga jeszcze nie być gotowe !!
         # self.run_all_tasks_from_database()
@@ -292,6 +290,10 @@ class BotsManager:
 
 #### COMPUTATION SERVICES ####
 
+    async def create_and_fill_BTCUSDC_queue(self):
+        self.candles_queues["BTCUSDC"] = await bootstrap_btcusdc_15m_candles()
+        self.feed_computation_services()
+
     def feed_computation_services(self):
         for candle in self.candles_queues["BTCUSDC"]:
             self.computation_services.add_candle(candle)
@@ -299,9 +301,6 @@ class BotsManager:
         #Debug Test - czy w ogóle coś oblicza miiii
         result = self.computation_services.get_services_results()
         print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}")
-
-    def create_and_fill_BTCUSDC_queue(self):
-        self.candles_queues["BTCUSDC"] = bootstrap_btcusdc_15m_candles()
 
     def get_BTCUSDC_candles(self):
         klines = self.download_klines()
