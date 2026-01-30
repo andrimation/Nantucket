@@ -24,6 +24,7 @@ class ComputationServicesContainer:
         vote_window= 45,
         vote_majority= 15
 )
+        print("utworzone trend detector: ",id(self.trendDetector))
         self.hold_filter: TrendHoldFilter = TrendHoldFilter()
         self.buy_check_signal:BuyOrSellCheck = BuyOrSellCheck()
         self.atr_calc:ATRCalculator = ATRCalculator()
@@ -34,7 +35,7 @@ class ComputationServicesContainer:
         self.current_compression = False
 
     def add_candle(self,InCandle:Candle15m):
-        print(f"add_candle {type(InCandle.close)}   {type(InCandle.low)}")
+        print("add candle to: ",id(self.trendDetector))
         computed = self.trendDetector(np.float64(InCandle.close))
         self.current_trend_strength = self.trendDetector.get_trend_strength()
         self.current_trend = self.hold_filter(computed)
@@ -55,10 +56,6 @@ class ComputationServicesContainer:
                 trend_strength=self.current_trend_strength
             )
         self.current_compression = self.compression_detector.is_in_confirmed_compression()
-
-        print("trend strength ",self.current_trend_strength)
-        print("current trend  ",self.current_trend)
-        print("compression ",self.current_compression)
 
 
     def get_services_results(self)-> MarketSignals:

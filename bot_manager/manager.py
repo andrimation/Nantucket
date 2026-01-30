@@ -33,6 +33,7 @@ class BotsManager:
         self.candles_queues = {}
         self.computation_services_initialized = False
         self.computation_services =  ComputationServicesContainer()
+        print("utworzono computation services container, trend detector id: ",id(self.computation_services.trendDetector))
 
         self.create_and_fill_BTCUSDC_queue()
         self.feed_computation_services()
