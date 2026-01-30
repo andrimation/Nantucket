@@ -11,7 +11,7 @@ class TrendDetector:
     def __init__(
         self,
         window: int = 150,
-        slope_threshold: float = 0.00010,
+        slope_threshold: float = 0.00009,
         pullback_threshold: float = 0.7,
         exit_slope_multiplier: float = 0.2,
         exit_pullback_multiplier: float = 1.5,
@@ -173,7 +173,7 @@ class TrendHoldFilter:
     WARSTWA WYJŚCIOWA – stabilizuje zwracany trend.
     """
 
-    def __init__(self, hold_bars: int = 100):
+    def __init__(self, hold_bars: int = 10):
         self.hold_bars = hold_bars
         self.hold_counter = 0
         self.held_trend = MarketTrend.RANGE
