@@ -4,7 +4,7 @@ from ComputationServices.CompressionDetector import CompressionDetector
 from ComputationServices.ATRCalculator import ATRCalculator
 from price_listener_15m import Candle15m
 from dataclasses import dataclass
-
+import numpy as np
 
 @dataclass(frozen=True, slots=True)
 class MarketSignals:

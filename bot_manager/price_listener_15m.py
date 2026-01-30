@@ -2,27 +2,28 @@ import asyncio
 import json
 import redis.asyncio as aioredis
 from dataclasses import dataclass
+import numpy as np
 
 @dataclass(frozen=True, slots=True)
 class Candle15m:
     open_time: int
     close_time: int
-    open: float
-    high: float
-    low: float
-    close: float
-    volume: float
+    open: np.float64
+    high: np.float64
+    low: np.float64
+    close: np.float64
+    volume: np.float64
 
     @staticmethod
     def from_dict(data: dict) -> "Candle15m":
         return Candle15m(
             open_time=data["open_time"],
             close_time=data["close_time"],
-            open=float(data["open"]),
-            high=float(data["high"]),
-            low=float(data["low"]),
-            close=float(data["close"]),
-            volume=float(data["volume"]),
+            open=np.float64(data["open"]),
+            high=np.float64(data["high"]),
+            low=np.float64(data["low"]),
+            close=np.float64(data["close"]),
+            volume=np.float64(data["volume"]),
         )
 
 class Candle15mSubscriber:
