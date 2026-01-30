@@ -35,22 +35,22 @@ class ComputationServicesContainer:
 
     def add_candle(self,InCandle:Candle15m):
         print(f"add_candle {type(InCandle.close)}   {type(InCandle.low)}")
-        computed = self.trendDetector(InCandle.close)
+        computed = self.trendDetector(np.float64(InCandle.close))
         self.current_trend_strength = self.trendDetector.get_trend_strength()
         self.current_trend = self.hold_filter(computed)
 
         signal = self.buy_check_signal.GetBuySellSignal(self.current_trend)
         atr = self.atr_calc.update(
-            high=InCandle.high,
-            low=InCandle.low,
-            close=InCandle.close
+            high=np.float64(InCandle.high),
+            low=np.float64(InCandle.low),
+            close=np.float64(InCandle.close)
         )
 
         if atr is not None:
             self.compression_detector.update(
-                high=InCandle.high,
-                low=InCandle.low,
-                close=InCandle.close,
+                high=np.float64(InCandle.high),
+                low=np.float64(InCandle.low),
+                close=np.float64(InCandle.close),
                 atr=atr,
                 trend_strength=self.current_trend_strength
             )

@@ -8,22 +8,22 @@ import numpy as np
 class Candle15m:
     open_time: int
     close_time: int
-    open: np.float64
-    high: np.float64
-    low: np.float64
-    close: np.float64
-    volume: np.float64
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: float
 
     @staticmethod
     def from_dict(data: dict) -> "Candle15m":
         return Candle15m(
             open_time=data["open_time"],
             close_time=data["close_time"],
-            open=np.float64(data["open"]),
-            high=np.float64(data["high"]),
-            low=np.float64(data["low"]),
-            close=np.float64(data["close"]),
-            volume=np.float64(data["volume"]),
+            open=float(data["open"]),
+            high=float(data["high"]),
+            low=float(data["low"]),
+            close=float(data["close"]),
+            volume=float(data["volume"]),
         )
 
 class Candle15mSubscriber:
