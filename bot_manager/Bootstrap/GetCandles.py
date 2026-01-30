@@ -9,26 +9,26 @@ CANDLE_LIMIT = 500
 SYMBOL = "BTCUSDC"
 
 
-async def bootstrap_btcusdc_15m_candles() -> deque[Candle15m]:
+def bootstrap_btcusdc_15m_candles() -> deque[Candle15m]:
     """
     Pobiera 500 ostatnich ZAMKNIĘTYCH świec 15m dla BTCUSDC.
     Zwraca: deque[Candle15m] o maxlen=500
     """
 
-    async with aiohttp.ClientSession() as session:
+    with aiohttp.ClientSession() as session:
         params = {
             "symbol": SYMBOL,
             "interval": INTERVAL,
             "limit": CANDLE_LIMIT,
         }
 
-        async with session.get(
+        with session.get(
             f"{BINANCE_REST}/api/v3/klines",
             params=params,
             timeout=15
         ) as resp:
             resp.raise_for_status()
-            klines = await resp.json()
+            klines = resp.json()
 
     queue = deque(maxlen=CANDLE_LIMIT)
 
