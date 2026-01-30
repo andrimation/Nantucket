@@ -35,8 +35,9 @@ class ComputationServicesContainer:
         self.current_compression = False
 
     def add_candle(self,InCandle:Candle15m):
-        print("add candle to: ",id(self.trendDetector))
+        print("add candle to: ",id(self.trendDetector),InCandle)
         computed = self.trendDetector(np.float64(InCandle.close))
+        print(computed)
         self.current_trend_strength = self.trendDetector.get_trend_strength()
         self.current_trend = self.hold_filter(computed)
 

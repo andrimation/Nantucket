@@ -293,6 +293,7 @@ class BotsManager:
 
     def feed_computation_services(self):
         for candle in self.candles_queues["BTCUSDC"]:
+            print(candle)
             self.computation_services.add_candle(candle)
         self.computation_services_initialized = True
         #Debug Test - czy w ogóle coś oblicza miiii
