@@ -56,7 +56,7 @@ class ComputationServicesContainer:
             )
         self.current_compression = self.compression_detector.is_in_confirmed_compression()
 
-        print("trend strength ",self.trendDetector.get_trend_strength())
+        print("trend strength ",self.current_trend_strength)
         print("current trend  ",self.current_trend)
         print("compression ",self.current_compression)
 

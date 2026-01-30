@@ -10,7 +10,7 @@ class MarketTrend(Enum):
 class TrendDetector:
     def __init__(
         self,
-        window: int = 50,
+        window: int = 150,
         slope_threshold: float = 0.00009,
         pullback_threshold: float = 0.7,
         exit_slope_multiplier: float = 0.2,
