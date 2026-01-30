@@ -14,7 +14,16 @@ class MarketSignals:
 
 class ComputationServicesContainer:
     def __init__(self):
-        self.trendDetector: TrendDetector = TrendDetector()
+        self.trendDetector: TrendDetector = TrendDetector(
+        window= 150,
+        slope_threshold= 0.00009,
+        pullback_threshold= 0.7,
+        exit_slope_multiplier= 0.2,
+        exit_pullback_multiplier= 1.5,
+        min_trend_bars= 55,
+        vote_window= 45,
+        vote_majority= 15
+)
         self.hold_filter: TrendHoldFilter = TrendHoldFilter()
         self.buy_check_signal:BuyOrSellCheck = BuyOrSellCheck()
         self.atr_calc:ATRCalculator = ATRCalculator()
