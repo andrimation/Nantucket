@@ -2,19 +2,16 @@ import asyncio
 
 from decimal import Decimal
 from bot import NantucketBot
-from models import StartBotReq,UpdateReq,TaskPayload,TaskList
+from models import StartBotReq, TaskPayload
 from binance.client import Client
-from binance.enums import *
 from StopLossTask import StopLossTask
 from http_client import http_get,http_post
-import httpx
 import os
 from price_listener_15m import Candle15m
 from collections import deque
-from typing import Dict
 from Bootstrap.GetCandles import bootstrap_btcusdc_15m_candles
 
-from ComputationServices.ComputationServicesContainer import ComputationServicesContainer
+from ComputationServicesContainer import ComputationServicesContainer
 from datetime import datetime,timezone
 
 INTERNAL_KEY = os.getenv("INTERNAL_KEY")
