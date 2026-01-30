@@ -12,6 +12,7 @@ import os
 from price_listener_15m import Candle15m
 from collections import deque
 from typing import Dict
+from Bootstrap.GetCandles import bootstrap_btcusdc_15m_candles
 
 from ComputationServices.ComputationServicesContainer import ComputationServicesContainer
 from datetime import datetime,timezone
@@ -300,21 +301,24 @@ class BotsManager:
         print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}")
 
     def create_and_fill_BTCUSDC_queue(self):
-        btcusdc_candles15m = self.get_BTCUSDC_candles()
-        self.candles_queues["BTCUSDC"] = deque(btcusdc_candles15m, maxlen=500)
+        self.candles_queues["BTCUSDC"] = bootstrap_btcusdc_15m_candles()
 
     def get_BTCUSDC_candles(self):
         klines = self.download_klines()
-        candles_15m = self.map_klines_to_candles_15m(klines)
-        candles_15m = candles_15m[:-1] # Usunięcie ostaniej, niedomkniętej świecy
+        # candles_15m = self.map_klines_to_candles_15m(klines)
+        candles_15m = klines[:-1] # Usunięcie ostaniej, niedomkniętej świecy
         return candles_15m
 
     def download_klines(self):
-        klines = self.binanceApiClient.get_klines(
-            symbol="BTCUSDC",
-            interval=Client.KLINE_INTERVAL_15MINUTE,
-            limit=500
-        )
+        import Bootstrap.GetCandles
+
+        klines = Bootstrap.GetCandles.bootstrap_btcusdc_15m_candles()
+
+        # klines = self.binanceApiClient.get_klines(
+        #     symbol="BTCUSDC",
+        #     interval=Client.KLINE_INTERVAL_15MINUTE,
+        #     limit=500
+        # )
 
         return klines
 
