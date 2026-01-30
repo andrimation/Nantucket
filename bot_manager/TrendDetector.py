@@ -19,7 +19,6 @@ class TrendDetector:
         vote_window: int = 45,
         vote_majority: int = 15,
     ):
-        print("create new trend detector")
         self.window = window
         self.slope_threshold = slope_threshold
         self.pullback_threshold = pullback_threshold
@@ -43,6 +42,7 @@ class TrendDetector:
 
     def __call__(self, price: float) -> MarketTrend:
         self.prices.append(price)
+        print(self.prices)
         if len(self.prices) < self.window:
             self.last_trend_strength = 0.0
             return MarketTrend.RANGE
