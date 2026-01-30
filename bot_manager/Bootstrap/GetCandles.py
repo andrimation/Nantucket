@@ -57,4 +57,6 @@ async def bootstrap_btcusdc_15m_candles() -> deque[Candle15m]:
             f"Bootstrap BTCUSDC: za mało świec ({len(queue)})"
         )
 
+    print("ilosc swiec: ",len(queue))
+
     return queue

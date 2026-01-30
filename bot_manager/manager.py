@@ -28,7 +28,7 @@ class BotsManager:
         self.manager_event_loop_task = None
 
         # 15m Candles
-        self.btc_candles_15m_queue = deque(maxlen=500)
+        self.btc_candles_15m_queue = deque(maxlen=10000)
         self.computation_services_initialized = False
         self.computation_services =  ComputationServicesContainer()
         print("utworzono computation services container, trend detector id: ",id(self.computation_services.trendDetector))
