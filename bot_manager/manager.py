@@ -288,7 +288,7 @@ class BotsManager:
 #### COMPUTATION SERVICES ####
 
     async def create_and_fill_BTCUSDC_queue(self):
-        self.btc_candles_15m_queue = await bootstrap_btcusdc_15m_candles()
+        self.btc_candles_15m_queue = await bootstrap_btcusdc_15m_candles(since_date=datetime(2025,1,1),max_candles=10_000)
         self.feed_computation_services()
 
     def feed_computation_services(self):
