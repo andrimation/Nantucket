@@ -35,6 +35,7 @@ class ComputationServicesContainer:
 
     def add_candle(self,InCandle:Candle15m):
         print(f"add_candle {InCandle.close}   {InCandle.low}")
+        print(f"add_candle {type(InCandle.close)}   {type(InCandle.low)}")
         computed = self.trendDetector(InCandle.close)
         self.current_trend_strength = self.trendDetector.get_trend_strength()
         self.current_trend = self.hold_filter(computed)

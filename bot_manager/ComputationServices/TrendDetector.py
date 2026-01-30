@@ -10,7 +10,7 @@ class MarketTrend(Enum):
 class TrendDetector:
     def __init__(
         self,
-        window: int = 150,
+        window: int = 50,
         slope_threshold: float = 0.00009,
         pullback_threshold: float = 0.7,
         exit_slope_multiplier: float = 0.2,
@@ -44,6 +44,7 @@ class TrendDetector:
         self.prices.append(price)
         print("trend detector prices: ",self.prices)
         if len(self.prices) < self.window:
+            print("trend detector return due length: ", len(self.prices))
             self.last_trend_strength = 0.0
             return MarketTrend.RANGE
 
