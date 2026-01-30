@@ -294,8 +294,11 @@ class BotsManager:
 
     def feed_computation_services(self):
         btc_computation_service = self.computation_services_per_pair["BTCUSDC"]
+        count = 0
         for candle in self.candles_queues["BTCUSDC"]:
             btc_computation_service.add_candle(candle)
+            count+=1
+            print("count",count)
         self.computation_services_initialized = True
         #Debug Test - czy w ogóle coś oblicza miiii
         result = btc_computation_service.get_services_results()
