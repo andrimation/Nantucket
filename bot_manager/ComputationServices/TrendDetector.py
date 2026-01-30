@@ -42,7 +42,7 @@ class TrendDetector:
 
     def __call__(self, price: float) -> MarketTrend:
         self.prices.append(price)
-
+        print("trend detector prices: ",self.prices)
         if len(self.prices) < self.window:
             self.last_trend_strength = 0.0
             return MarketTrend.RANGE
