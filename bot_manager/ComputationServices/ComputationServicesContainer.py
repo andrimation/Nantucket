@@ -34,13 +34,10 @@ class ComputationServicesContainer:
         self.current_compression = False
 
     def add_candle(self,InCandle:Candle15m):
-        print(f"add_candle {InCandle.close}   {InCandle.low}")
         print(f"add_candle {type(InCandle.close)}   {type(InCandle.low)}")
         computed = self.trendDetector(InCandle.close)
         self.current_trend_strength = self.trendDetector.get_trend_strength()
         self.current_trend = self.hold_filter(computed)
-
-        print("trend strength ",self.trendDetector.get_trend_strength())
 
         signal = self.buy_check_signal.GetBuySellSignal(self.current_trend)
         atr = self.atr_calc.update(
@@ -58,6 +55,11 @@ class ComputationServicesContainer:
                 trend_strength=self.current_trend_strength
             )
         self.current_compression = self.compression_detector.is_in_confirmed_compression()
+
+        print("trend strength ",self.trendDetector.get_trend_strength())
+        print("current trend  ",self.current_trend)
+        print("compression ",self.current_compression)
+
 
     def get_services_results(self)-> MarketSignals:
 
