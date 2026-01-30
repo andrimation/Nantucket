@@ -5,7 +5,7 @@ from price_listener_15m import Candle15m
 
 BINANCE_REST = "https://api.binance.com"
 INTERVAL = "15m"
-CANDLE_LIMIT = 500
+CANDLE_LIMIT = 10000
 SYMBOL = "BTCUSDC"
 
 
