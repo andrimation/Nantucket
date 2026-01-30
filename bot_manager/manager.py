@@ -32,9 +32,7 @@ class BotsManager:
         # 15m Candles
         self.candles_queues = {}
         self.computation_services_initialized = False
-        self.computation_services_per_pair = {
-            "BTCUSDC": ComputationServicesContainer()
-        }
+        self.computation_services =  ComputationServicesContainer()
 
         self.create_and_fill_BTCUSDC_queue()
         self.feed_computation_services()
@@ -293,15 +291,11 @@ class BotsManager:
 #### COMPUTATION SERVICES ####
 
     def feed_computation_services(self):
-        btc_computation_service = self.computation_services_per_pair["BTCUSDC"]
-        count = 0
         for candle in self.candles_queues["BTCUSDC"]:
-            btc_computation_service.add_candle(candle)
-            count+=1
-            print("count",count)
+            self.computation_services.add_candle(candle)
         self.computation_services_initialized = True
         #Debug Test - czy w ogóle coś oblicza miiii
-        result = btc_computation_service.get_services_results()
+        result = self.computation_services.get_services_results()
         print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}")
 
     def create_and_fill_BTCUSDC_queue(self):
@@ -365,9 +359,9 @@ class BotsManager:
                 queue = deque(maxlen=500)
                 self.candles_queues[symbol] = queue
             queue.append(candle)
-            self.computation_services_per_pair[symbol.upper()].add_candle(candle)
+            self.computation_services.add_candle(candle)
 
-            result = self.computation_services_per_pair[symbol.upper()].get_services_results()
+            result = self.computation_services.get_services_results()
             print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}" )
 
 
