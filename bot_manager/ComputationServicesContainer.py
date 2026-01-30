@@ -14,7 +14,7 @@ class MarketSignals:
 
 class ComputationServicesContainer:
     def __init__(self):
-        self.trendDetector: TrendDetector = TrendDetector(
+        self.trendDetector = TrendDetector(
         window= 150,
         slope_threshold= 0.00009,
         pullback_threshold= 0.7,
@@ -25,10 +25,10 @@ class ComputationServicesContainer:
         vote_majority= 15
 )
         print("utworzone trend detector: ",id(self.trendDetector))
-        self.hold_filter: TrendHoldFilter = TrendHoldFilter()
-        self.buy_check_signal:BuyOrSellCheck = BuyOrSellCheck()
-        self.atr_calc:ATRCalculator = ATRCalculator()
-        self.compression_detector:CompressionDetector = CompressionDetector()
+        self.hold_filter = TrendHoldFilter()
+        self.buy_check_signal = BuyOrSellCheck()
+        self.atr_calc = ATRCalculator()
+        self.compression_detector = CompressionDetector()
 
         self.current_trend_strength = 0
         self.current_trend = MarketTrend.RANGE
