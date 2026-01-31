@@ -205,6 +205,7 @@ def update_existing_task(inTask: TaskResponse,existingTask: Task, db: Session):
     set_if_not_none("price_tick_size", inTask.price_tick_size)
     set_if_not_none("use_absolute_stop_loss", inTask.use_absolute_stop_loss)
     set_if_not_none("absolute_stop_loss_value", inTask.absolute_stop_loss_value)
+    set_if_not_none("use_advanced_bot", inTask.use_advanced_bot)
 
     if changed:
         db.add(existingTask)
