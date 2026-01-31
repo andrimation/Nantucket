@@ -1,4 +1,4 @@
-from TrendDetector import MarketTrend
+from ComputationServices.TrendDetector import MarketTrend
 
 class BuyOrSellCheck:
     def __init__(self):
