@@ -25,7 +25,7 @@ class ComputationServicesContainer:
         vote_majority= 15
 )
         print("utworzone trend detector: ",id(self.trendDetector))
-        self.hold_filter = TrendHoldFilter()
+        self.hold_filter = TrendHoldFilter(hold_bars=100)
         self.buy_check_signal = BuyOrSellCheck()
         self.atr_calc = ATRCalculator()
         self.compression_detector = CompressionDetector()
@@ -39,6 +39,7 @@ class ComputationServicesContainer:
         print(computed)
         self.current_trend_strength = self.trendDetector.get_trend_strength()
         self.current_trend = self.hold_filter(computed)
+        print(self.current_trend)
 
         signal = self.buy_check_signal.GetBuySellSignal(self.current_trend)
         atr = self.atr_calc.update(

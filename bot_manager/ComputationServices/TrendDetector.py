@@ -172,7 +172,7 @@ class TrendHoldFilter:
     WARSTWA WYJŚCIOWA – stabilizuje zwracany trend.
     """
 
-    def __init__(self, hold_bars: int = 100):
+    def __init__(self, hold_bars: int = 10):
         self.hold_bars = hold_bars
         self.hold_counter = 0
         self.held_trend = MarketTrend.RANGE
