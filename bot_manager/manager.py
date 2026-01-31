@@ -319,7 +319,7 @@ class BotsManager:
         Najstarsza wypadnie automatycznie (deque maxlen).
         """
         if self.computation_services_initialized:
-            queue = self.btc_candles_15m_queue.get(symbol)
+            queue = self.btc_candles_15m_queue
 
             if queue is None:
                 queue = deque(maxlen=500)

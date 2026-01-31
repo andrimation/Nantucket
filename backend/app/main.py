@@ -711,7 +711,7 @@ def delete_tasks(task_ids: list[int], db: Session):
 
 # Test Subscription
 @app.post("/get_test_subscription")
-async def get_user_tasks(db: Session = Depends(get_db), user=Depends(get_current_user)):
+async def get_test_subscription(db: Session = Depends(get_db), user=Depends(get_current_user)):
     try:
         if user.subscription_type != "Master":
             if user.subscription_status != "active":
