@@ -210,7 +210,6 @@ class NantucketBot:
 
             market_signals:MarketSignals = self.computation_service.get_services_results()
             if stopLossTask.use_advanced_bot:
-                print("Execute advanced logic")
                 if market_signals.current_trend == MarketTrend.UPTREND and stopLossTask.sell_or_buy == "SELL":
                     return None
 
