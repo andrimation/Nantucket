@@ -71,6 +71,8 @@ class TaskResponseLight(BaseModel):
     use_absolute_stop_loss: bool
     absolute_stop_loss_value: float
 
+    use_advanced_bot: bool
+
     class Config:
         from_attributes = True
 

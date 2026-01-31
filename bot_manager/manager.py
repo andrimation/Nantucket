@@ -282,7 +282,9 @@ class BotsManager:
             buy_start_lock=float(task.buy_start_lock),
 
             use_absolute_stop_loss=task.use_absolute_stop_loss,
-            absolute_stop_loss_value=float(task.absolute_stop_loss_value)
+            absolute_stop_loss_value=float(task.absolute_stop_loss_value),
+
+            use_advanced_bot=task.use_advanced_bot
         )
 
 #### COMPUTATION SERVICES ####
