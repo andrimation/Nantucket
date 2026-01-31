@@ -207,6 +207,7 @@ class NantucketBot:
         try:
             prices_snapshot = in_prices_snapshot
             price = float(prices_snapshot[stopLossTask.pair])
+            stopLossTask.CountCurrentProfitPercentage(price)
 
             market_signals:MarketSignals = self.computation_service.get_services_results()
             if stopLossTask.use_advanced_bot:
@@ -224,7 +225,6 @@ class NantucketBot:
                             stopLossTask.triggerBuyOrSell = True
 
 
-            stopLossTask.CountCurrentProfitPercentage(price)
             stopLossTask.SetTrailingLevel()
             stopLossTask.CheckIfSellOrBuyTrigger()
 
