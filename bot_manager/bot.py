@@ -7,14 +7,14 @@ from StopLossTask import StopLossTask
 from models import TaskPayload
 from decimal import Decimal, ROUND_DOWN
 from datetime import datetime,timedelta,UTC
-
+from ComputationServices.ComputationServicesContainer import ComputationServicesContainer
 
 import random
 import time
 from OrederRateWindowCounterInst import ORDER_RATE_COUNTER
 
 class NantucketBot:
-    def __init__(self, owner_id: int,inAPIKey: str, inAPISecret:str,InExchangeInfoCache,InSymbolCache,InEventQueue):
+    def __init__(self, owner_id: int,inAPIKey: str, inAPISecret:str,InExchangeInfoCache,InSymbolCache,InEventQueue,InComputationService:ComputationServicesContainer):
         self.owner_id = owner_id
         self.coinsPrices = {}
         self.tasks = []
@@ -36,6 +36,8 @@ class NantucketBot:
 
         self.BINANCE_FEE_RATE_DECIMAL = Decimal("0.001")
         self.BINANCE_FEE_RATE_FLOAT = 0.001
+
+        self.computation_service = InComputationService
 
 
     # TO_DO dodać tu try except - żeby nie wyjebywało
@@ -377,7 +379,8 @@ class NantucketBot:
                             taskRequest.buy_start_lock,
                             taskRequest.coin_amount_to_buy_in_trade_currency,
                             taskRequest.use_absolute_stop_loss,
-                            taskRequest.absolute_stop_loss_value
+                            taskRequest.absolute_stop_loss_value,
+                            taskRequest.use_advanced_bot
                         )
                     )
         except Exception as e:
@@ -418,7 +421,8 @@ class NantucketBot:
                     taskRequest.buy_start_lock,
                     taskRequest.coin_amount_to_buy_in_trade_currency,
                     taskRequest.use_absolute_stop_loss,
-                    taskRequest.absolute_stop_loss_value
+                    taskRequest.absolute_stop_loss_value,
+                    taskRequest.use_advanced_bot
                 )
 
                 if stop_task is not None:

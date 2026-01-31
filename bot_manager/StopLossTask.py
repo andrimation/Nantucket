@@ -29,6 +29,7 @@ class StopLossTask:
                  coin_amount_to_buy_in_trade_currency=0,
                  use_absolute_stop_loss = False,
                  absolute_stop_loss_value = 0,
+                 use_advanced_bot = False
                  ):
         # Tu brakowało coin amount to buy in trade currency - wiec jak odtwarzaliśmy taska, to nie przypisywało tej wartości
         self.id = id
@@ -65,6 +66,8 @@ class StopLossTask:
 
         self.use_absolute_stop_loss = use_absolute_stop_loss
         self.absolute_stop_loss_value = absolute_stop_loss_value
+
+        self.use_advanced_bot = use_advanced_bot
 
 
 

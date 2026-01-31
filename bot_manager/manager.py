@@ -11,7 +11,7 @@ from price_listener_15m import Candle15m
 from collections import deque
 from Bootstrap.GetCandles import bootstrap_btcusdc_15m_candles
 
-from ComputationServicesContainer import ComputationServicesContainer
+from ComputationServices.ComputationServicesContainer import ComputationServicesContainer
 from datetime import datetime,timezone
 
 INTERNAL_KEY = os.getenv("INTERNAL_KEY")
@@ -30,8 +30,7 @@ class BotsManager:
         # 15m Candles
         self.btc_candles_15m_queue = deque(maxlen=10000)
         self.computation_services_initialized = False
-        self.computation_services =  ComputationServicesContainer()
-        print("utworzono computation services container, trend detector id: ",id(self.computation_services.trendDetector))
+        self.computation_services = ComputationServicesContainer()
 
 
         # Tu nie wywołujemy nigdy żadnych funkcji z Http-requestami !! inne kontenery moga jeszcze nie być gotowe !!
@@ -59,7 +58,8 @@ class BotsManager:
                 user.APIKeyPrivate,
                 self.global_exchange_info_cache,
                 self.global_symbol_cache,
-                self.manager_event_queue
+                self.manager_event_queue,
+                self.computation_services
             )
             bot.start()
             self.workers[user.id] = bot
@@ -295,47 +295,10 @@ class BotsManager:
         for candle in self.btc_candles_15m_queue:
             print(candle)
             self.computation_services.add_candle(candle)
-
         self.computation_services_initialized = True
         #Debug Test - czy w ogóle coś oblicza miiii
         result = self.computation_services.get_services_results()
         print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}")
-
-    def get_BTCUSDC_candles(self):
-        klines = self.download_klines()
-        # candles_15m = self.map_klines_to_candles_15m(klines)
-        candles_15m = klines[:-1] # Usunięcie ostaniej, niedomkniętej świecy
-        return candles_15m
-
-    def download_klines(self):
-        import Bootstrap.GetCandles
-
-        klines = Bootstrap.GetCandles.bootstrap_btcusdc_15m_candles()
-
-        # klines = self.binanceApiClient.get_klines(
-        #     symbol="BTCUSDC",
-        #     interval=Client.KLINE_INTERVAL_15MINUTE,
-        #     limit=500
-        # )
-
-        return klines
-
-    def map_klines_to_candles_15m(self,klines) -> list[Candle15m]:
-        candles = []
-        for k in klines:
-            candles.append(
-                Candle15m(
-                    open_time=datetime.fromtimestamp(k[0] / 1000, tz=timezone.utc),
-                    close_time=datetime.fromtimestamp(k[6] / 1000, tz=timezone.utc),
-                    open=float(k[1]),
-                    high=float(k[2]),
-                    low=float(k[3]),
-                    close=float(k[4]),
-                    volume=float(k[5]),
-                )
-            )
-
-        return candles
 
 #### REDIS LISTEN #####
 

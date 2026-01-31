@@ -49,6 +49,8 @@ class TaskPayload(BaseModel):
     task_creation_date: Optional[datetime]
     task_auto_delete_time: Optional[float]
 
+    use_advanced_bot: bool
+
 class TaskList(BaseModel):
     tasks: List[TaskPayload]
 
