@@ -7,7 +7,9 @@ from StopLossTask import StopLossTask
 from models import TaskPayload
 from decimal import Decimal, ROUND_DOWN
 from datetime import datetime,timedelta,UTC
-from ComputationServices.ComputationServicesContainer import ComputationServicesContainer
+from ComputationServices.ComputationServicesContainer import ComputationServicesContainer,MarketSignals
+from ComputationServices.TrendDetector import MarketTrend
+
 
 import random
 import time
@@ -38,7 +40,7 @@ class NantucketBot:
         self.BINANCE_FEE_RATE_FLOAT = 0.001
 
         self.computation_service = InComputationService
-
+        self.trend = None
 
     # TO_DO dodać tu try except - żeby nie wyjebywało
     async def loop(self):
@@ -58,8 +60,10 @@ class NantucketBot:
                         if self.CheckIfRemoveTryLicenseTask(task):
                             self.tasks_to_remove.add(task)
                             continue
-
-                        await self.execute_trade_logic(task,prices_snapshot)
+                        if not task.use_advanced_bot:
+                            await self.execute_trade_logic(task,prices_snapshot)
+                        else:
+                            await self.execute_advanced_trade_logic(task, prices_snapshot)
                 else:
                     pass
 
@@ -182,10 +186,46 @@ class NantucketBot:
         task.task_fail_reason = str(e)
         self.tasks_to_update.add(task)
 
+    def CheckIfBuyShift(self,coin_buy_or_sell_price,new_trend: MarketTrend,current_price: float,min_shift_pct: float = 0.03) -> bool:
+        """
+        BUY SHIFT:
+        Reset BUY reference po przejściu UPTREND -> RANGE,
+        ale tylko jeśli:
+        - bot jest w trybie BUY
+        - cena istotnie oddaliła się od starego BUY reference
+        """
+        shift = False
+
+        if self.trend == MarketTrend.UPTREND and new_trend == MarketTrend.RANGE:
+            price_diff_pct = (current_price - coin_buy_or_sell_price) / coin_buy_or_sell_price
+            if price_diff_pct >= min_shift_pct:
+                shift = True
+
+        self.trend = new_trend
+        return shift
+
     async def execute_trade_logic(self,stopLossTask:StopLossTask,in_prices_snapshot):
         try:
             prices_snapshot = in_prices_snapshot
-            stopLossTask.CountCurrentProfitPercentage(float(prices_snapshot[stopLossTask.pair]))
+            price = float(prices_snapshot[stopLossTask.pair])
+
+            market_signals:MarketSignals = self.computation_service.get_services_results()
+            if stopLossTask.use_advanced_bot:
+                if market_signals.current_trend == MarketTrend.UPTREND and stopLossTask.sell_or_buy == "SELL":
+                    return None
+
+                ifShift = self.CheckIfBuyShift(stopLossTask.coin_buy_or_sell_price,market_signals.current_trend, price, 0.015)
+                if stopLossTask.sell_or_buy == "BUY":
+                    if ifShift:
+                        stopLossTask.ShiftBuyTask(price)
+
+                if not ifShift:
+                    if stopLossTask.sell_or_buy == "BUY" and market_signals.current_trend == MarketTrend.UPTREND:
+                        if market_signals.is_compression:
+                            stopLossTask.triggerBuyOrSell = True
+
+
+            stopLossTask.CountCurrentProfitPercentage(price)
             stopLossTask.SetTrailingLevel()
             stopLossTask.CheckIfSellOrBuyTrigger()
 

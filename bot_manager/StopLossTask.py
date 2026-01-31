@@ -207,6 +207,12 @@ class StopLossTask:
         except Exception as e:
             print(f"###########\n\nround_quote_amount_to_step\n {e}  \n\n\n###########")
 
+    def ShiftBuyTask(self,price):
+        self.coin_buy_or_sell_price = price
+        self.triggerBuyOrSell = False
+        self.current_trailing_level = 0
+        self.current_profit_percentage = 0
+
     def to_dict(self):
         return {
             "pair": self.pair,
