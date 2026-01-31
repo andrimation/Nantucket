@@ -60,10 +60,9 @@ class NantucketBot:
                         if self.CheckIfRemoveTryLicenseTask(task):
                             self.tasks_to_remove.add(task)
                             continue
-                        if not task.use_advanced_bot:
-                            await self.execute_trade_logic(task,prices_snapshot)
-                        else:
-                            await self.execute_advanced_trade_logic(task, prices_snapshot)
+
+                        await self.execute_trade_logic(task,prices_snapshot)
+
                 else:
                     pass
 
@@ -211,6 +210,7 @@ class NantucketBot:
 
             market_signals:MarketSignals = self.computation_service.get_services_results()
             if stopLossTask.use_advanced_bot:
+                print("Execute advanced logic")
                 if market_signals.current_trend == MarketTrend.UPTREND and stopLossTask.sell_or_buy == "SELL":
                     return None
 
