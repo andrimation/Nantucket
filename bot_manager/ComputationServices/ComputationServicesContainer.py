@@ -25,7 +25,7 @@ class ComputationServicesContainer:
         vote_majority= 15
 )
         print("utworzone trend detector: ",id(self.trendDetector))
-        self.hold_filter = TrendHoldFilter(hold_bars=100)
+        self.hold_filter = TrendHoldFilter(hold_bars=0)
         self.buy_check_signal = BuyOrSellCheck()
         self.atr_calc = ATRCalculator()
         self.compression_detector = CompressionDetector()
@@ -36,10 +36,9 @@ class ComputationServicesContainer:
 
     def add_candle(self,InCandle:Candle15m):
         computed = self.trendDetector(np.float64(InCandle.close))
-        print(computed)
         self.current_trend_strength = self.trendDetector.get_trend_strength()
-        self.current_trend = self.hold_filter(computed)
-        print(self.current_trend)
+        # self.current_trend = self.hold_filter(computed)
+        self.current_trend = computed
 
         signal = self.buy_check_signal.GetBuySellSignal(self.current_trend)
         atr = self.atr_calc.update(
