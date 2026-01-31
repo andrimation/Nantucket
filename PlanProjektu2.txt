@@ -159,8 +159,6 @@ W TRAKCIE :
 
         - przeszukać try: except: - czy czasem nie ukrywają komunikatów które powinny trafić do usera !!
 
-
-
     użyć networks pomiędzy kontenerami
                       internal_net:
                         driver: bridge

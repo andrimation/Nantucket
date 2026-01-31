@@ -36,6 +36,7 @@ class ComputationServicesContainer:
 
     def add_candle(self,InCandle:Candle15m):
         computed = self.trendDetector(np.float64(InCandle.close))
+        print(computed)
         self.current_trend_strength = self.trendDetector.get_trend_strength()
         self.current_trend = self.hold_filter(computed)
 
