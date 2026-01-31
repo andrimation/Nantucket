@@ -293,7 +293,6 @@ class BotsManager:
 
     def feed_computation_services(self):
         for candle in self.btc_candles_15m_queue:
-            print(candle)
             self.computation_services.add_candle(candle)
         self.computation_services_initialized = True
         #Debug Test - czy w ogóle coś oblicza miiii
