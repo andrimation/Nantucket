@@ -297,7 +297,6 @@ class BotsManager:
         self.computation_services_initialized = True
         #Debug Test - czy w ogóle coś oblicza miiii
         result = self.computation_services.get_services_results()
-        print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}")
 
 #### REDIS LISTEN #####
 
