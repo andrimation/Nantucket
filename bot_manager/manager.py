@@ -318,16 +318,22 @@ class BotsManager:
         Dodaje nową świecę 15m do kolejki.
         Najstarsza wypadnie automatycznie (deque maxlen).
         """
-        if self.computation_services_initialized:
-            queue = self.btc_candles_15m_queue
+        try:
+            if self.computation_services_initialized:
+                queue = self.btc_candles_15m_queue
 
-            if queue is None:
-                queue = deque(maxlen=500)
-                self.btc_candles_15m_queue = queue
-            queue.append(candle)
-            self.computation_services.add_candle(candle)
+                if queue is None:
+                    queue = deque(maxlen=500)
+                    self.btc_candles_15m_queue = queue
+                queue.append(candle)
+                self.computation_services.add_candle(candle)
 
-            result = self.computation_services.get_services_results()
-            print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}" )
+                for nantucketBot in self.workers.values():
+                    nantucketBot.on_price_15m(symbol, candle.close)
 
+                result = self.computation_services.get_services_results()
+                print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}" )
+
+        except Exception as e:
+            print("NANTUCKET_LOG: bot_manager: on_price_15m",e)
 

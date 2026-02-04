@@ -19,6 +19,7 @@ class NantucketBot:
     def __init__(self, owner_id: int,inAPIKey: str, inAPISecret:str,InExchangeInfoCache,InSymbolCache,InEventQueue,InComputationService:ComputationServicesContainer):
         self.owner_id = owner_id
         self.coinsPrices = {}
+        self.coinsPrices_15m = {}
         self.tasks = []
 
         self.tasks_to_remove = set()
@@ -50,18 +51,23 @@ class NantucketBot:
                 await self.sync_binance_time()
 
             prices_snapshot = self.coinsPrices.copy()    # Tworzymy snapshot cen żeby uniknąć race condition - że coś zapisuje a my iterujemy
+            prices_snapshot_15m = self.coinsPrices_15m.copy()
             async with self._tasks_lock:
                 tasks_snapshot = self.tasks.copy()
 
             for task in tasks_snapshot:
                 if not task.stop_task and task.status == "active" and not task.stop_task:
-                    if task.pair in prices_snapshot.keys():
                         # Remove passed Try license tasks
                         if self.CheckIfRemoveTryLicenseTask(task):
                             self.tasks_to_remove.add(task)
                             continue
 
-                        await self.execute_trade_logic(task,prices_snapshot)
+                        if not task.use_advanced_bot:
+                            if task.pair in prices_snapshot.keys():
+                                await self.execute_trade_logic(task,prices_snapshot)
+                        else:
+                            if task.pair in prices_snapshot_15m.keys():
+                                await self.execute_trade_logic(task, prices_snapshot_15m)
 
                 else:
                     pass
@@ -141,6 +147,12 @@ class NantucketBot:
     def on_price(self,symbol,price):
         try:
             self.coinsPrices[symbol] = price
+        except Exception as e:
+            print("NANTUCKET_LOG: bot: on_price: ",e)
+
+    def on_price_15m(self,symbol,price):
+        try:
+            self.coinsPrices_15m[symbol] = price
         except Exception as e:
             print("NANTUCKET_LOG: bot: on_price: ",e)
 
