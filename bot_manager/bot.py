@@ -20,6 +20,7 @@ class NantucketBot:
         self.owner_id = owner_id
         self.coinsPrices = {}
         self.coinsPrices_15m = {}
+        self.candles_15m_updated = False
         self.tasks = []
 
         self.tasks_to_remove = set()
@@ -66,11 +67,12 @@ class NantucketBot:
                             if task.pair in prices_snapshot.keys():
                                 await self.execute_trade_logic(task,prices_snapshot)
                         else:
-                            if task.pair in prices_snapshot_15m.keys():
-                                await self.execute_trade_logic(task, prices_snapshot_15m)
-
+                            if self.candles_15m_updated:
+                                if task.pair in prices_snapshot_15m.keys():
+                                    await self.execute_trade_logic(task, prices_snapshot_15m)
                 else:
                     pass
+            self.candles_15m_updated = False
 
             queueTask = {"update":[],"remove":[]}
             if self.tasks_to_remove:

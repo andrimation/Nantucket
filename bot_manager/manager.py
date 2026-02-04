@@ -330,6 +330,7 @@ class BotsManager:
 
                 for nantucketBot in self.workers.values():
                     nantucketBot.on_price_15m(symbol, candle.close)
+                    nantucketBot.candles_15m_updated = True
 
                 result = self.computation_services.get_services_results()
                 print(f"result: {result}  {result.current_trend},  {result.current_trend_strength}.  {result.is_compression}" )
